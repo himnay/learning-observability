@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: payment-service                             # becomes the label job
+
+server:
+  port: 8086
+
+management:
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:9095/api/v1/otlp/v1/metrics   # straight to Prometheus
+        step: 15s                                     # how often to send; the default is 1m
+        base-time-unit: seconds                       # default: milliseconds, which changes the metric names
+  opentelemetry:
+    resource-attributes:
+      service.instance.id: ${HOSTNAME:localhost}:${server.port}   # becomes the label instance
+  metrics:
+    tags:
+      application: ${spring.application.name}         # the dashboard selects a service by this label
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true                    # buckets, needed for p95

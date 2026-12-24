@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.org.llm</groupId>
+        <artifactId>super-pom</artifactId>
+        <version>1.2.2</version>
+        <relativePath>../super-pom/pom.xml</relativePath>
+    </parent>
+
+    <groupId>com.org.observability</groupId>
+    <artifactId>learning-observability</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>learning-observability</name>
+    <description>Two Spring Boot services that bring their metrics to Prometheus in two ways: Micrometer and OpenTelemetry</description>
+
+    <modules>
+        <module>order-service</module>
+        <module>payment-service</module>
+    </modules>
+
+    <!-- Both services need these; the metrics dependencies are in the modules, because they are the difference. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

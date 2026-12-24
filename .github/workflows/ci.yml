@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: learning-observability
+    steps:
+      # The parent chain (super-pom -> learning-bom) is not published to Maven Central,
+      # so check both out and install them into the runner's local repository first.
+      - uses: actions/checkout@v4
+        with:
+          repository: himnay/learning-bom
+          path: learning-bom
+      - uses: actions/checkout@v4
+        with:
+          repository: himnay/super-pom
+          path: super-pom
+      - uses: actions/checkout@v4
+        with:
+          path: learning-observability
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '27'
+          distribution: 'temurin'
+          cache: maven
+      - name: Install learning-bom
+        run: ./mvnw -B -N -f ../learning-bom/pom.xml install
+      - name: Install super-pom
+        run: ./mvnw -B -N -f ../super-pom/pom.xml install
+      - name: Build and test
+        run: ./mvnw -B verify

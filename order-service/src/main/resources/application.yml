@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: order-service
+
+server:
+  port: 8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus                   # Prometheus fetches /actuator/prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}         # the dashboard selects a service by this label
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true                    # buckets, needed for p95
