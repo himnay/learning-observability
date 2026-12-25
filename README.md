@@ -14,7 +14,7 @@ Both services appear in the same Grafana dashboard. They run on Spring Boot 4.1.
 2. 🚀 [Run it](#2-run-it)
 3. 📥 [How does Prometheus get the metrics of order-service?](#3-order-service)
 4. 📤 [How does Prometheus get the metrics of payment-service?](#4-payment-service)
-5. ⚖️ [Micrometer or OTLP: what is the difference?](#5-micrometer-or-otlp)
+5. ⚖️ [Micrometer vs OTLP vs Dynatrace: what is the difference?](#5-micrometer-otlp-dynatrace)
 6. 🏷️ [Why do some metric names differ?](#6-metric-names)
 7. 📈 [The dashboard](#7-the-dashboard)
 8. 🧪 [Tests](#8-tests)
@@ -92,50 +92,46 @@ There is no `up` for this service, because Prometheus never calls it. If it stop
 
 In a larger system, the services usually send to an OpenTelemetry Collector, which passes the metrics on. For the service, only the URL changes.
 
-<a id="5-micrometer-or-otlp"></a>
-## 5. ⚖️ <a name="h-05-micrometer-or-otlp-what-is-the-difference"><img src="images/icons/heading/README/05-micrometer-or-otlp-what-is-the-difference.svg" height="36" align="middle" alt="Micrometer or OTLP: what is the difference?"></a>
+<a id="5-micrometer-otlp-dynatrace"></a>
+## 5. ⚖️ <a name="h-05-micrometer-vs-otlp-vs-dynatrace-what-is-the-difference"><img src="images/icons/heading/README/05-micrometer-vs-otlp-vs-dynatrace-what-is-the-difference.svg" height="36" align="middle" alt="Micrometer vs OTLP vs Dynatrace: what is the difference?"></a>
 
-Both services measure with Micrometer. The difference is how the numbers get to Prometheus: `order-service` waits until Prometheus fetches them (pull), `payment-service` sends them itself (push).
+In all three ways, the service measures with Micrometer. The difference is how the numbers leave the service:
 
-<img src="images/micrometer-vs-otlp.svg" width="800" alt="Block diagram. Left: Prometheus fetches the metrics of order-service (pull). Right: payment-service sends its metrics to Prometheus by OTLP (push). Both end in the same time series, which Grafana reads.">
+- **Micrometer's Prometheus registry** (`order-service`) waits until Prometheus fetches them (pull).
+- **OTLP** (`payment-service`) sends them in an open standard format (push).
+- **The Dynatrace registry** also sends them, but in Dynatrace's own format (push). Many companies use it. This project doesn't.
 
-| | Micrometer | OTLP |
-|---|---|---|
-| **Service here** | `order-service` | `payment-service` |
-| **Who starts the call?** | Prometheus | the service |
-| **Dependencies** | `spring-boot-starter-actuator` and `micrometer-registry-prometheus` | `spring-boot-starter-opentelemetry` |
-| **Library** (1.17.2, as of 2026) | `micrometer-registry-prometheus` | `micrometer-registry-otlp`, brought in by the starter |
-| **Registry class** | `PrometheusMeterRegistry` | `OtlpMeterRegistry` |
-| **Package** | `io.micrometer.prometheusmetrics` | `io.micrometer.registry.otlp` |
-| **Scheduler class** | none; Prometheus decides when | `PushMeterRegistry`, the parent class of `OtlpMeterRegistry` |
-| **Class that sends** | none; Prometheus fetches | `OtlpHttpMetricsSender` |
-| **Address used** | `/actuator/prometheus` on the service | `/api/v1/otlp/v1/metrics` on Prometheus |
-| **What does Prometheus need?** | the address of every service in `prometheus.yml` | only `--web.enable-otlp-receiver` |
-| **Who sets the interval?** | Prometheus: `scrape_interval` | the service: `step` |
-| **What does a counter send?** | always the total since the start (cumulative) | the total by default; with `aggregation-temporality: delta` only the change since the last send. **Prometheus needs cumulative, Dynatrace needs delta** |
-| **Is the service down?** | `up` changes to 0 | there is no `up`; the values end, and an alert needs `absent()` |
-| **Look at the metrics directly** | open the address in a browser | not possible; ask Prometheus |
-| **Metric names** | the usual ones, which most ready-made dashboards expect | [a few differ](#6-metric-names) |
-| **Jobs that run only for a short time** | can end before Prometheus fetches anything | send their last numbers when they stop normally |
-| **Change to another monitoring system** | it must understand the Prometheus format | change the URL, and if needed the login and `aggregation-temporality`, if the system accepts OTLP |
+<img src="images/micrometer-otlp-dynatrace.svg" width="1000" alt="Block diagram with three columns. Prometheus fetches the metrics of order-service (pull). payment-service sends its metrics to Prometheus by OTLP (push). A service with the Dynatrace registry sends its metrics to the Metrics API of Dynatrace (push). Your code is the same in all three.">
 
-**Which classes do the work?** Both registry classes extend `MeterRegistry`. The controllers ask only for `MeterRegistry`, and Spring Boot passes in the right one, so the code is the same in both services.
+| | Micrometer | OTLP | Dynatrace registry |
+|---|---|---|---|
+| **Service here** | `order-service` | `payment-service` | none; only for comparison |
+| **Who starts the call?** | Prometheus | the service | the service |
+| **Dependencies** | `spring-boot-starter-actuator` and `micrometer-registry-prometheus` | `spring-boot-starter-opentelemetry` | `spring-boot-starter-actuator` and `micrometer-registry-dynatrace` |
+| **Library** (1.17.2, as of 2026) | `micrometer-registry-prometheus` | `micrometer-registry-otlp`, brought in by the starter | `micrometer-registry-dynatrace` |
+| **Registry class** | `PrometheusMeterRegistry` | `OtlpMeterRegistry` | `DynatraceMeterRegistry` |
+| **Package** | `io.micrometer.prometheusmetrics` | `io.micrometer.registry.otlp` | `io.micrometer.dynatrace` |
+| **Scheduler class** | none; Prometheus decides when | `PushMeterRegistry`, the parent class of `OtlpMeterRegistry` | `PushMeterRegistry`, also a parent class |
+| **Class that sends** | none; Prometheus fetches | `OtlpHttpMetricsSender` | `DynatraceExporterV2` |
+| **Address used** | `/actuator/prometheus` on the service | `/api/v1/otlp/v1/metrics` on Prometheus | `/api/v2/metrics/ingest` on Dynatrace, or the OneAgent on the same host |
+| **Format** | Prometheus text format | OTLP, the open standard | Dynatrace's own text format |
+| **Settings** | `management.endpoints.web.exposure.include` | `management.otlp.metrics.export.*` | `management.dynatrace.metrics.export.*` |
+| **What does Prometheus need?** | the address of every service in `prometheus.yml` | only `--web.enable-otlp-receiver` | doesn't apply: the metrics go to Dynatrace, which needs an API token with the scope `metrics.ingest` |
+| **Who sets the interval?** | Prometheus: `scrape_interval` | the service: `step` | the service: `step` |
+| **What does a counter send?** | always the total since the start (cumulative) | the total by default; with `aggregation-temporality: delta` only the change since the last send. **Prometheus needs cumulative, Dynatrace needs delta** | always only the change since the last send (delta) |
+| **Is the service down?** | `up` changes to 0 | there is no `up`; the values end, and an alert needs `absent()` | no `up` either; the values end |
+| **Look at the metrics directly** | open the address in a browser | not possible; ask Prometheus | not possible; look in Dynatrace |
+| **Metric names** | the usual ones, which most ready-made dashboards expect | [a few differ](#6-metric-names) | the names from the code, such as `orders.accepted` |
+| **Jobs that run only for a short time** | can end before Prometheus fetches anything | send their last numbers when they stop normally | send their last numbers when they stop normally |
+| **Change to another monitoring system** | it must understand the Prometheus format | change the URL, and if needed the login and `aggregation-temporality`, if the system accepts OTLP | change the library and the settings: only Dynatrace understands this format |
+
+**Which classes do the work?** All three registry classes extend `MeterRegistry`. The controllers ask only for `MeterRegistry`, and Spring Boot passes in the right one, so the code is always the same.
 
 How the sending works: `PushMeterRegistry` starts a Java `ScheduledExecutorService` with one thread, `otlp-metrics-publisher`. After every `step` (here 15 s) this thread calls `publish()` of `OtlpMeterRegistry`, which leaves the HTTP call to `OtlpHttpMetricsSender`, the "OTLP sender" in the diagram.
 
 **Which one to choose?** If you only use Prometheus and it can reach your services, take the Prometheus registry: it is simpler, and you get `up` for free. Take OTLP if Prometheus can't reach the services, if they run only for a short time, or if you already send traces and logs to an OpenTelemetry Collector.
 
-**And with Dynatrace?** Spring Boot can send metrics to Dynatrace in two ways. Both are push, but only one is OTLP:
-
-| | Dynatrace registry | OTLP registry |
-|---|---|---|
-| **Library** | `micrometer-registry-dynatrace` | `micrometer-registry-otlp` |
-| **Registry class** | `DynatraceMeterRegistry` | `OtlpMeterRegistry` |
-| **Address used** | `/api/v2/metrics/ingest`, or the OneAgent on the same host | `/api/v2/otlp/v1/metrics` |
-| **Format** | Dynatrace's own text format | OTLP, the open standard |
-| **Settings** | `management.dynatrace.metrics.export.*` | `management.otlp.metrics.export.*` |
-
-Dynatrace recommends OTLP for new projects (as of 2026). `payment-service` would need only other settings, not other code. This example isn't tested here, because it needs a Dynatrace account:
+**And with Dynatrace?** There are two ways: the Dynatrace registry, and OTLP straight to Dynatrace. Dynatrace recommends OTLP for new projects (as of 2026). `payment-service` would need only other settings for that, not other code. This example isn't tested here, because it needs a Dynatrace account:
 
 ```yaml
 management:
