@@ -1,6 +1,7 @@
 name: learning-observability
 
 services:
+  # http://localhost:9095
   prometheus:
     image: prom/prometheus:v3.15.0
     container_name: learning-observability-prometheus
@@ -15,6 +16,7 @@ services:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--web.enable-otlp-receiver"       # payment-service sends its metrics here
 
+  # http://localhost:3002 (admin / admin), dashboard: http://localhost:3002/d/spring-boot-services
   grafana:
     image: grafana/grafana:13.2.3
     container_name: learning-observability-grafana

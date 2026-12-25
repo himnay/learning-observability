@@ -14,9 +14,10 @@ Both services appear in the same Grafana dashboard. They run on Spring Boot 4.1.
 2. 🚀 [Run it](#2-run-it)
 3. 📥 [How does Prometheus get the metrics of order-service?](#3-order-service)
 4. 📤 [How does Prometheus get the metrics of payment-service?](#4-payment-service)
-5. 🏷️ [Why do some metric names differ?](#5-metric-names)
-6. 📈 [The dashboard](#6-the-dashboard)
-7. 🧪 [Tests](#7-tests)
+5. ⚖️ [Micrometer or OTLP: what is the difference?](#5-micrometer-or-otlp)
+6. 🏷️ [Why do some metric names differ?](#6-metric-names)
+7. 📈 [The dashboard](#7-the-dashboard)
+8. 🧪 [Tests](#8-tests)
 
 <a id="1-how-the-pieces-fit"></a>
 ## 1. 🏗️ <a name="h-01-how-do-the-pieces-fit-together"><img src="images/icons/heading/README/01-how-do-the-pieces-fit-together.svg" height="36" align="middle" alt="How do the pieces fit together?"></a>
@@ -46,7 +47,13 @@ java -jar payment-service/target/payment-service-0.0.1-SNAPSHOT.jar    # second 
 ./traffic.sh                                                           # third terminal: sends orders and payments
 ```
 
-After about a minute, open the [dashboard](http://localhost:3002/d/spring-boot-services) (user `admin`, password `admin`) and choose a service at the top.
+After about a minute, open the dashboard and choose a service at the top.
+
+| What | URL | Login |
+|---|---|---|
+| Grafana | http://localhost:3002 | `admin` / `admin` |
+| The dashboard in Grafana | http://localhost:3002/d/spring-boot-services | the same |
+| Prometheus | http://localhost:9095 | none |
 
 To send a request yourself:
 
@@ -54,6 +61,8 @@ To send a request yourself:
 curl -H 'Content-Type: application/json' -d '{"product":"book","quantity":2}' localhost:8085/orders
 curl -H 'Content-Type: application/json' -d '{"amount":20}' localhost:8086/payments     # over 1000 is declined
 ```
+
+Or import [insomnia-collection.json](insomnia/insomnia-collection.json) into Insomnia. It has these requests, and queries that show the result in Prometheus.
 
 `docker compose -f docker/docker-compose.yml down` stops Prometheus and Grafana, and deletes the collected numbers.
 
@@ -83,8 +92,31 @@ There is no `up` for this service, because Prometheus never calls it. If it stop
 
 In a larger system, the services usually send to an OpenTelemetry Collector, which passes the metrics on. For the service, only the URL changes.
 
-<a id="5-metric-names"></a>
-## 5. 🏷️ <a name="h-05-why-do-some-metric-names-differ"><img src="images/icons/heading/README/05-why-do-some-metric-names-differ.svg" height="36" align="middle" alt="Why do some metric names differ?"></a>
+<a id="5-micrometer-or-otlp"></a>
+## 5. ⚖️ <a name="h-05-micrometer-or-otlp-what-is-the-difference"><img src="images/icons/heading/README/05-micrometer-or-otlp-what-is-the-difference.svg" height="36" align="middle" alt="Micrometer or OTLP: what is the difference?"></a>
+
+Both services measure with Micrometer. The difference is how the numbers get to Prometheus: `order-service` waits until Prometheus fetches them (pull), `payment-service` sends them itself (push).
+
+<img src="images/micrometer-vs-otlp.svg" width="800" alt="Block diagram. Left: Prometheus fetches the metrics of order-service (pull). Right: payment-service sends its metrics to Prometheus by OTLP (push). Both end in the same time series, which Grafana reads.">
+
+| | Micrometer's Prometheus registry | OTLP |
+|---|---|---|
+| **Service here** | `order-service` | `payment-service` |
+| **Who starts the call?** | Prometheus | the service |
+| **Dependencies** | `spring-boot-starter-actuator` and `micrometer-registry-prometheus` | `spring-boot-starter-opentelemetry` |
+| **Address used** | `/actuator/prometheus` on the service | `/api/v1/otlp/v1/metrics` on Prometheus |
+| **What does Prometheus need?** | the address of every service in `prometheus.yml` | only `--web.enable-otlp-receiver` |
+| **Who sets the interval?** | Prometheus: `scrape_interval` | the service: `step` |
+| **Is the service down?** | `up` changes to 0 | there is no `up`; the values end, and an alert needs `absent()` |
+| **Look at the metrics directly** | open the address in a browser | not possible; ask Prometheus |
+| **Metric names** | the usual ones, which most ready-made dashboards expect | [a few differ](#6-metric-names) |
+| **Jobs that run only for a short time** | can end before Prometheus fetches anything | send their last numbers when they stop normally |
+| **Change to another monitoring system** | it must understand the Prometheus format | change the URL, if the system accepts OTLP |
+
+**Which one to choose?** If you only use Prometheus and it can reach your services, take the Prometheus registry: it is simpler, and you get `up` for free. Take OTLP if Prometheus can't reach the services, if they run only for a short time, or if you already send traces and logs to an OpenTelemetry Collector.
+
+<a id="6-metric-names"></a>
+## 6. 🏷️ <a name="h-06-why-do-some-metric-names-differ"><img src="images/icons/heading/README/06-why-do-some-metric-names-differ.svg" height="36" align="middle" alt="Why do some metric names differ?"></a>
 
 The HTTP metrics have the same names on both ways. A few others don't, because Micrometer adds the unit to the name for Prometheus, and the OTLP way leaves out units such as "threads":
 
@@ -99,8 +131,8 @@ The dashboard accepts both, for example with `{__name__=~"jvm_threads_live(_thre
 
 **Be careful with names that end in `created`.** The Prometheus library reserves this ending and removes it: a counter `orders.created` becomes `orders_total`. That's why the counter here is called `orders.accepted`.
 
-<a id="6-the-dashboard"></a>
-## 6. 📈 <a name="h-06-the-dashboard"><img src="images/icons/heading/README/06-the-dashboard.svg" height="36" align="middle" alt="The dashboard"></a>
+<a id="7-the-dashboard"></a>
+## 7. 📈 <a name="h-07-the-dashboard"><img src="images/icons/heading/README/07-the-dashboard.svg" height="36" align="middle" alt="The dashboard"></a>
 
 Grafana loads [spring-boot-services.json](docker/grafana/provisioning/dashboards/spring-boot-services.json) at the start. It comes from the dashboard of the `llm-gateway` project, without the panels about language models. New are two panels: requests per endpoint and status, and orders and payments.
 
@@ -108,8 +140,8 @@ The panel for orders and payments shows only what the selected service counts. T
 
 To change the dashboard, edit it in Grafana, export it as JSON and replace the file.
 
-<a id="7-tests"></a>
-## 7. 🧪 <a name="h-07-tests"><img src="images/icons/heading/README/07-tests.svg" height="36" align="middle" alt="Tests"></a>
+<a id="8-tests"></a>
+## 8. 🧪 <a name="h-08-tests"><img src="images/icons/heading/README/08-tests.svg" height="36" align="middle" alt="Tests"></a>
 
 `./mvnw verify` needs no Docker. Each service has one test that starts it, sends requests and looks at the metrics:
 

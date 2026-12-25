@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="850" viewBox="0 0 900 850" role="img" aria-label="Block diagram. Left: Prometheus fetches the metrics of order-service (pull). Right: payment-service sends its metrics to Prometheus by OTLP (push). Both end in the same time series, which Grafana reads." font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Liberation Sans', sans-serif">
+<defs><marker id="pull" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="pullB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="push" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker><marker id="pushB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker><marker id="same" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker><marker id="sameB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker></defs>
+<rect width="900" height="850" rx="12" fill="#fafafa"/>
+<text x="235" y="38" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">Micrometer&#x27;s Prometheus registry: PULL</text>
+<text x="665" y="38" text-anchor="middle" font-size="18" font-weight="700" fill="#c2410c">OTLP: PUSH</text>
+<rect x="55" y="58" width="360" height="302" rx="10" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="235.0" y="85" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">order-service :8085</text>
+<rect x="90.0" y="100" width="290" height="60" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="235" y="125" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Your code</text>
+<text x="235" y="146" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">counts with Micrometer</text>
+<path d="M235 160V184" fill="none" stroke="#6b7280" stroke-width="1.8" marker-end="url(#same)"/>
+<rect x="90.0" y="188" width="290" height="60" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="235" y="213" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Prometheus registry</text>
+<text x="235" y="234" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">keeps the current numbers</text>
+<path d="M235 248V272" fill="none" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#pull)"/>
+<rect x="90.0" y="276" width="290" height="60" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="235" y="301" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">/actuator/prometheus</text>
+<text x="235" y="322" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">waits until somebody asks</text>
+<rect x="485" y="58" width="360" height="302" rx="10" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="665.0" y="85" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">payment-service :8086</text>
+<rect x="520.0" y="100" width="290" height="60" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="665" y="125" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Your code</text>
+<text x="665" y="146" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">counts with Micrometer</text>
+<path d="M665 160V184" fill="none" stroke="#6b7280" stroke-width="1.8" marker-end="url(#same)"/>
+<rect x="520.0" y="188" width="290" height="60" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+<text x="665" y="213" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">OTLP registry</text>
+<text x="665" y="234" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">keeps the current numbers</text>
+<path d="M665 248V272" fill="none" stroke="#c2410c" stroke-width="1.8" marker-end="url(#push)"/>
+<rect x="520.0" y="276" width="290" height="60" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+<text x="665" y="301" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">OTLP sender</text>
+<text x="665" y="322" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">sends every 15 s (step)</text>
+<rect x="55" y="470" width="790" height="230" rx="10" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="450.0" y="497" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Prometheus :9095</text>
+<rect x="90.0" y="512" width="290" height="60" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="235" y="537" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Scraper</text>
+<text x="235" y="558" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">asks every 15 s (scrape_interval)</text>
+<rect x="520.0" y="512" width="290" height="60" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
+<text x="665" y="537" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">OTLP receiver</text>
+<text x="665" y="558" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">/api/v1/otlp/v1/metrics</text>
+<path d="M235 512V342" fill="none" stroke="#1d4ed8" stroke-width="4" marker-end="url(#pullB)"/>
+<path d="M665 336V506" fill="none" stroke="#c2410c" stroke-width="4" marker-end="url(#pushB)"/>
+<rect x="115" y="390" width="240" height="50" rx="6" fill="#ffffff" stroke="#1d4ed8"/>
+<text x="235" y="411" text-anchor="middle" font-size="15" font-weight="700" fill="#1d4ed8">Prometheus calls the service</text>
+<text x="235" y="430" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">GET, text format</text>
+<rect x="545" y="390" width="240" height="50" rx="6" fill="#ffffff" stroke="#c2410c"/>
+<text x="665" y="411" text-anchor="middle" font-size="15" font-weight="700" fill="#c2410c">The service calls Prometheus</text>
+<text x="665" y="430" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">POST, OTLP format</text>
+<path d="M360 632V672A90 11 0 0 0 540 672V632" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/><ellipse cx="450" cy="632" rx="90" ry="11" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="450" y="665" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Time series</text>
+<path d="M235 572V655H354" fill="none" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#pull)"/>
+<path d="M665 572V655H546" fill="none" stroke="#c2410c" stroke-width="1.8" marker-end="url(#push)"/>
+<rect x="350.0" y="752" width="200" height="42" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="450" y="778.0" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Grafana :3002</text>
+<path d="M450 752V688" fill="none" stroke="#6b7280" stroke-width="1.8" marker-end="url(#same)"/>
+<text x="462" y="728" text-anchor="start" font-size="14" font-weight="400" fill="#374151">PromQL</text>
+<rect x="60" y="816" width="16" height="16" rx="3" fill="#dbeafe" stroke="#1d4ed8"/>
+<text x="84" y="829" text-anchor="start" font-size="14" font-weight="400" fill="#111827">only pull</text>
+<rect x="190" y="816" width="16" height="16" rx="3" fill="#ffedd5" stroke="#c2410c"/>
+<text x="214" y="829" text-anchor="start" font-size="14" font-weight="400" fill="#111827">only push</text>
+<rect x="325" y="816" width="16" height="16" rx="3" fill="#f3f4f6" stroke="#6b7280"/>
+<text x="349" y="829" text-anchor="start" font-size="14" font-weight="400" fill="#111827">the same for both</text>
+<text x="840" y="829" text-anchor="end" font-size="14" font-weight="400" fill="#374151">Thick arrow: points from the caller to the one called</text>
+</svg>

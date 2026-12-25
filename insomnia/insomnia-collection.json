@@ -1,0 +1,185 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-25T00:00:00.000Z",
+  "__export_source": "insomnia.desktop.app",
+  "resources": [
+    {
+      "_id": "wrk_observability",
+      "_type": "workspace",
+      "parentId": null,
+      "scope": "collection",
+      "name": "Learning Observability",
+      "description": "order-service (Micrometer), payment-service (OpenTelemetry), and Prometheus"
+    },
+    {
+      "_id": "env_observability_base",
+      "_type": "environment",
+      "parentId": "wrk_observability",
+      "name": "Base Environment",
+      "data": {
+        "orderUrl": "http://localhost:8085",
+        "paymentUrl": "http://localhost:8086",
+        "prometheusUrl": "http://localhost:9095"
+      }
+    },
+    {
+      "_id": "fld_observability_orders",
+      "_type": "request_group",
+      "parentId": "wrk_observability",
+      "name": "order-service (Micrometer)"
+    },
+    {
+      "_id": "req_observability_order_create",
+      "_type": "request",
+      "parentId": "fld_observability_orders",
+      "name": "Create order",
+      "method": "POST",
+      "url": "{{ _.orderUrl }}/orders",
+      "description": "201. Adds 1 to the counter orders.accepted.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"product\": \"book\",\n  \"quantity\": 2\n}"
+      }
+    },
+    {
+      "_id": "req_observability_order_invalid",
+      "_type": "request",
+      "parentId": "fld_observability_orders",
+      "name": "Create order, invalid quantity",
+      "method": "POST",
+      "url": "{{ _.orderUrl }}/orders",
+      "description": "400, because the quantity must be at least 1. The counter stays the same.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"product\": \"book\",\n  \"quantity\": 0\n}"
+      }
+    },
+    {
+      "_id": "req_observability_order_health",
+      "_type": "request",
+      "parentId": "fld_observability_orders",
+      "name": "Health",
+      "method": "GET",
+      "url": "{{ _.orderUrl }}/actuator/health",
+      "description": "200, status UP"
+    },
+    {
+      "_id": "req_observability_order_metrics",
+      "_type": "request",
+      "parentId": "fld_observability_orders",
+      "name": "Metrics for Prometheus",
+      "method": "GET",
+      "url": "{{ _.orderUrl }}/actuator/prometheus",
+      "description": "The page that Prometheus fetches every 15 seconds"
+    },
+    {
+      "_id": "fld_observability_payments",
+      "_type": "request_group",
+      "parentId": "wrk_observability",
+      "name": "payment-service (OpenTelemetry)",
+      "description": "No metrics page here: the service sends its metrics to Prometheus."
+    },
+    {
+      "_id": "req_observability_payment_approved",
+      "_type": "request",
+      "parentId": "fld_observability_payments",
+      "name": "Pay, approved",
+      "method": "POST",
+      "url": "{{ _.paymentUrl }}/payments",
+      "description": "200, result APPROVED. The limit is 1000.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 20\n}"
+      }
+    },
+    {
+      "_id": "req_observability_payment_declined",
+      "_type": "request",
+      "parentId": "fld_observability_payments",
+      "name": "Pay, declined",
+      "method": "POST",
+      "url": "{{ _.paymentUrl }}/payments",
+      "description": "200, result DECLINED, because the amount is over 1000.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": 1500\n}"
+      }
+    },
+    {
+      "_id": "fld_observability_prometheus",
+      "_type": "request_group",
+      "parentId": "wrk_observability",
+      "name": "Prometheus"
+    },
+    {
+      "_id": "req_observability_prom_orders",
+      "_type": "request",
+      "parentId": "fld_observability_prometheus",
+      "name": "Accepted orders",
+      "method": "GET",
+      "url": "{{ _.prometheusUrl }}/api/v1/query",
+      "description": "New numbers need up to 15 seconds to arrive.",
+      "parameters": [
+        {
+          "name": "query",
+          "value": "orders_accepted_total"
+        }
+      ]
+    },
+    {
+      "_id": "req_observability_prom_payments",
+      "_type": "request",
+      "parentId": "fld_observability_prometheus",
+      "name": "Payments by result",
+      "method": "GET",
+      "url": "{{ _.prometheusUrl }}/api/v1/query",
+      "description": "One number for approved, one for declined. New numbers need up to 15 seconds to arrive.",
+      "parameters": [
+        {
+          "name": "query",
+          "value": "sum by (result) (payments_processed_total)"
+        }
+      ]
+    },
+    {
+      "_id": "req_observability_prom_up",
+      "_type": "request",
+      "parentId": "fld_observability_prometheus",
+      "name": "Is order-service up?",
+      "method": "GET",
+      "url": "{{ _.prometheusUrl }}/api/v1/query",
+      "description": "1 = up, 0 = down. Only order-service has this: Prometheus doesn't fetch from payment-service.",
+      "parameters": [
+        {
+          "name": "query",
+          "value": "up{job=\"order-service\"}"
+        }
+      ]
+    }
+  ]
+}
