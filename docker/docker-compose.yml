@@ -10,7 +10,7 @@ services:
       # Docker Desktop knows host.docker.internal by itself; plain Linux Docker needs this
       - "host.docker.internal:host-gateway"
     volumes:
-      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--web.enable-otlp-receiver"       # payment-service sends its metrics here
@@ -27,4 +27,4 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: admin    # local demo only
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
-      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro

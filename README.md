@@ -38,8 +38,8 @@ In both services, the code counts with Micrometer. `PaymentController` doesn't k
 You need Java 27 and Docker, and the repos `learning-bom` and `super-pom` installed in your local Maven repository.
 
 ```bash
-docker compose up -d            # Prometheus and Grafana
-./mvnw verify                   # build and test both services
+docker compose -f docker/docker-compose.yml up -d    # Prometheus and Grafana
+./mvnw verify                                        # build and test both services
 
 java -jar order-service/target/order-service-0.0.1-SNAPSHOT.jar        # first terminal
 java -jar payment-service/target/payment-service-0.0.1-SNAPSHOT.jar    # second terminal
@@ -55,7 +55,7 @@ curl -H 'Content-Type: application/json' -d '{"product":"book","quantity":2}' lo
 curl -H 'Content-Type: application/json' -d '{"amount":20}' localhost:8086/payments     # over 1000 is declined
 ```
 
-`docker compose down` stops Prometheus and Grafana, and deletes the collected numbers.
+`docker compose -f docker/docker-compose.yml down` stops Prometheus and Grafana, and deletes the collected numbers.
 
 <a id="3-order-service"></a>
 ## 3. 📥 <a name="h-03-how-does-prometheus-get-the-metrics-of-order-service"><img src="images/icons/heading/README/03-how-does-prometheus-get-the-metrics-of-order-service.svg" height="36" align="middle" alt="How does Prometheus get the metrics of order-service?"></a>
@@ -69,7 +69,7 @@ Prometheus notices when the service is gone. Stop it, and the query `up{job="ord
 <a id="4-payment-service"></a>
 ## 4. 📤 <a name="h-04-how-does-prometheus-get-the-metrics-of-payment-service"><img src="images/icons/heading/README/04-how-does-prometheus-get-the-metrics-of-payment-service.svg" height="36" align="middle" alt="How does Prometheus get the metrics of payment-service?"></a>
 
-One dependency is enough: `spring-boot-starter-opentelemetry`. The service sends its metrics in the OpenTelemetry format, OTLP, to the address in [application.yml](payment-service/src/main/resources/application.yml). Prometheus accepts them because it is started with `--web.enable-otlp-receiver` in [docker-compose.yml](docker-compose.yml). It doesn't need to know the service.
+One dependency is enough: `spring-boot-starter-opentelemetry`. The service sends its metrics in the OpenTelemetry format, OTLP, to the address in [application.yml](payment-service/src/main/resources/application.yml). Prometheus accepts them because it is started with `--web.enable-otlp-receiver` in [docker-compose.yml](docker/docker-compose.yml). It doesn't need to know the service.
 
 Three settings make the result look like that of `order-service`:
 
