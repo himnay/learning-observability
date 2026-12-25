@@ -14,6 +14,18 @@ spring:
 server:
   port: 8087
 
+logging:
+  pattern:
+    console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr(%-40.40logger{39}){cyan} : %m %kvp{NONE}%n%wEx"   # %kvp: orderId=... and so on
+  file:
+    name: ${LOG_DIR:logs}/${spring.application.name}.log   # a new file every day or after 10 MB
+  structured:
+    format:
+      file: logstash                                  # one line of JSON per log event; the console keeps normal text
+    json:
+      add:
+        service: ${spring.application.name}           # to search by service in Splunk
+
 management:
   endpoints:
     web:

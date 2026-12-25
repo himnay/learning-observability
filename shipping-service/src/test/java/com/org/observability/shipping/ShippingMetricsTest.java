@@ -26,7 +26,7 @@ import java.util.function.Predicate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** A small HTTP server takes the place of Dynatrace and keeps the lines that the service sends. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "LOG_DIR=target/logs")
 @Testcontainers
 class ShippingMetricsTest {
 

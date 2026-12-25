@@ -11,5 +11,6 @@
  :: Java ::               (${java.version})
  :: Port ::               ${server.port}
  :: Metrics ::            sent to the Dynatrace Metrics API, enabled: ${management.dynatrace.metrics.export.enabled}
+ :: Logs ::               ${logging.file.name}
  :: Database ::           ${spring.datasource.url}
 

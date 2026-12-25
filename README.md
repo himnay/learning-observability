@@ -6,7 +6,7 @@ A Spring Boot service measures itself: requests, memory, threads, database conne
 - **`payment-service` uses OpenTelemetry.** The service sends the metrics to Prometheus.
 - **`shipping-service` uses Micrometer's Dynatrace registry.** The service sends the metrics to Dynatrace.
 
-The first two appear in the same Grafana dashboard, the third in Dynatrace. All services run on Spring Boot 4.1.2 and Java 27 (as of 2026).
+The first two appear in the same Grafana dashboard, the third in Dynatrace. Splunk collects the logs of all three services. All services run on Spring Boot 4.1.2 and Java 27 (as of 2026).
 
 <a id="table-of-contents"></a>
 ## <a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a>
@@ -19,7 +19,8 @@ The first two appear in the same Grafana dashboard, the third in Dynatrace. All 
 6. ⚖️ [Micrometer vs OTLP vs Dynatrace: what is the difference?](#6-micrometer-otlp-dynatrace)
 7. 🏷️ [Why do some metric names differ?](#7-metric-names)
 8. 📈 [The dashboard](#8-the-dashboard)
-9. 🧪 [Tests](#9-tests)
+9. 📜 [How do the logs get into Splunk?](#9-logs-in-splunk)
+10. 🧪 [Tests](#10-tests)
 
 <a id="1-how-the-pieces-fit"></a>
 ## 1. 🏗️ <a name="h-01-how-do-the-pieces-fit-together"><img src="images/icons/heading/README/01-how-do-the-pieces-fit-together.svg" height="36" align="middle" alt="How do the pieces fit together?"></a>
@@ -31,9 +32,11 @@ flowchart LR
   G["Grafana<br/>:3002"] -->|"asks with PromQL"| M
   S["shipping-service<br/>:8087"] -.->|"sends every 10 s,<br/>when you switch it on"| DT[("Dynatrace")]
   O & P & S --> DB[("PostgreSQL<br/>:5439")]
+  O & P & S -->|"write"| L["log files<br/>in logs/"]
+  SP[("Splunk<br/>:8000")] -->|"reads"| L
 ```
 
-The arrows show who starts the call, and that is the main difference between the first two services. Prometheus, Grafana and PostgreSQL run in Docker, the services run directly on your computer.
+The arrows show who starts the call, and that is the main difference between the first two services. Prometheus, Grafana, PostgreSQL and Splunk run in Docker, the services run directly on your computer.
 
 In all services, the code counts with Micrometer. `PaymentController` doesn't know anything about OpenTelemetry, and `ShipmentController` nothing about Dynatrace: only the dependency and the configuration are different.
 
@@ -44,8 +47,10 @@ Every service stores what it receives in one small table. All three use the same
 
 You need Java 27 and Docker, and the repos `learning-bom` and `super-pom` installed in your local Maven repository.
 
+Splunk starts only when you accept its [General Terms](https://www.splunk.com/en_us/legal/splunk-general-terms.html). If you do, copy `docker/.env.example` to `docker/.env` and remove the `#` before the two settings. Without this file, everything except Splunk works.
+
 ```bash
-docker compose -f docker/docker-compose.yml up -d    # PostgreSQL, Prometheus and Grafana
+docker compose -f docker/docker-compose.yml up -d    # PostgreSQL, Prometheus, Grafana and Splunk
 ./mvnw verify                                        # build and test all services (the tests start their own PostgreSQL)
 
 java -jar order-service/target/order-service-0.0.1-SNAPSHOT.jar        # first terminal
@@ -61,6 +66,7 @@ After about a minute, open the dashboard and choose a service at the top.
 | Grafana | http://localhost:3002 | `admin` / `admin` |
 | The dashboard in Grafana | http://localhost:3002/d/spring-boot-services | the same |
 | Prometheus | http://localhost:9095 | none |
+| Splunk | http://localhost:8000 | `admin` / `observability` |
 | PostgreSQL | `jdbc:postgresql://localhost:5439/observability` | `observability` / `observability` |
 
 To send a request yourself:
@@ -75,7 +81,7 @@ curl localhost:8085/orders      # the newest 20 from the database; also :8086/pa
 
 Or import [insomnia-collection.json](insomnia/insomnia-collection.json) into Insomnia. It has these requests, and queries that show the result in Prometheus.
 
-`docker compose -f docker/docker-compose.yml down` stops the containers, and deletes the collected numbers and the data in PostgreSQL.
+`docker compose -f docker/docker-compose.yml down -v` stops the containers, and deletes the collected numbers, the logs and the data in PostgreSQL.
 
 <a id="3-order-service"></a>
 ## 3. 📥 <a name="h-03-how-does-prometheus-get-the-metrics-of-order-service"><img src="images/icons/heading/README/03-how-does-prometheus-get-the-metrics-of-order-service.svg" height="36" align="middle" alt="How does Prometheus get the metrics of order-service?"></a>
@@ -219,11 +225,52 @@ The panel for orders and payments shows only what the selected service counts. T
 
 To change the dashboard, edit it in Grafana, export it as JSON and replace the file.
 
-<a id="9-tests"></a>
-## 9. 🧪 <a name="h-09-tests"><img src="images/icons/heading/README/09-tests.svg" height="36" align="middle" alt="Tests"></a>
+<a id="9-logs-in-splunk"></a>
+## 9. 📜 <a name="h-09-how-do-the-logs-get-into-splunk"><img src="images/icons/heading/README/09-how-do-the-logs-get-into-splunk.svg" height="36" align="middle" alt="How do the logs get into Splunk?"></a>
 
-`./mvnw verify` needs Docker: each test starts its own PostgreSQL with Testcontainers. Each service has one test that starts it, sends requests, reads the data back and looks at the metrics:
+Metrics tell you that something is wrong, logs tell you what happened. The services don't know Splunk: they write their logs, and Splunk collects them.
 
-- [OrderMetricsTest](order-service/src/test/java/com/org/observability/order/OrderMetricsTest.java) reads `/actuator/prometheus`.
+```text
+logs/
+├── order-service.log
+├── payment-service.log
+└── shipping-service.log
+```
+
+1. **The code logs as usual,** for example `log.atInfo().addKeyValue("orderId", order.id()).log("Order accepted")`. A key-value pair becomes a field of its own in Splunk.
+2. **Spring Boot writes each log event twice:** as normal text to the console, and as one line of JSON to the log file. This needs no extra library and no `logback.xml`, only the settings under `logging` in [application.yml](order-service/src/main/resources/application.yml).
+3. **Splunk reads the files.** The folder `logs` is mounted into the container (read-only), and [default.yml](docker/splunk/default.yml) says which files to read (`/logs/*.log`), how to read them, and that the events go to the index `services`. The log file of a new service is found without any change.
+
+Start the services in the folder of this repo, as above, or set `LOG_DIR` to the full path of the folder `logs`. Otherwise the files end up where Splunk doesn't look. IntelliJ uses the right folder if you open this repo as the project.
+
+**To see the logs,** open http://localhost:8000, choose "Search & Reporting" and search:
+
+| Search | Result |
+|---|---|
+| `index=services` | everything, newest first; new events appear after a few seconds |
+| `index=services service=payment-service level=WARN` | declined payments |
+| `index=services orderId=*` followed by `\| table _time orderId quantity` | accepted orders as a table |
+| `index=services` followed by `\| timechart count by service` | log events over time, one line for each service |
+
+Because the logs are JSON, Splunk knows fields such as `service`, `level` and `orderId` without any further setup. A stack trace stays in one event.
+
+**If Splunk isn't running,** the services keep writing, and Splunk reads the rest of the files later. But every day, or after 10 MB, Spring Boot starts a new file and packs the old one (`.gz`). Splunk doesn't read packed files here, so it misses what it hasn't read by then. Packed files are deleted after 7 days.
+
+**In production** it works the same way, only the reader is a separate program, a collector:
+
+| Where the service runs | It writes to | Who sends the logs to Splunk |
+|---|---|---|
+| a server | a log file | the Splunk Universal Forwarder on the same server, with a `monitor` setting like the one here |
+| Kubernetes, OpenShift | the console | a collector on every node, such as Splunk's OpenTelemetry Collector |
+| Cloud Foundry | the console | the platform, for example through a syslog drain |
+
+Splunk Enterprise runs with a trial license for 60 days. After that, `down -v` and `up -d` give you a fresh one.
+
+<a id="10-tests"></a>
+## 10. 🧪 <a name="h-10-tests"><img src="images/icons/heading/README/10-tests.svg" height="36" align="middle" alt="Tests"></a>
+
+`./mvnw verify` needs Docker: each test starts its own PostgreSQL with Testcontainers. Each service has a test that starts it, sends requests, reads the data back and looks at the metrics:
+
+- [OrderMetricsTest](order-service/src/test/java/com/org/observability/order/OrderMetricsTest.java) reads `/actuator/prometheus`. It also checks the log file.
 - [PaymentMetricsTest](payment-service/src/test/java/com/org/observability/payment/PaymentMetricsTest.java) starts a small HTTP server in place of Prometheus and checks what the service sends.
 - [ShippingMetricsTest](shipping-service/src/test/java/com/org/observability/shipping/ShippingMetricsTest.java) does the same in place of Dynatrace. It hasn't been tested with a real Dynatrace account.

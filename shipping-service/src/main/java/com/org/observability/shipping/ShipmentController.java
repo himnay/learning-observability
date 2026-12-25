@@ -2,6 +2,8 @@ package com.org.observability.shipping;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +25,8 @@ class ShipmentController {
     record Shipment(UUID id, String product, String country) {
     }
 
+    private static final Logger log = LoggerFactory.getLogger(ShipmentController.class);
+
     private final JdbcClient jdbc;
     private final Counter shipmentsSent;
 
@@ -41,6 +45,7 @@ class ShipmentController {
                 .params(shipment.id(), shipment.product(), shipment.country())
                 .update();
         shipmentsSent.increment();
+        log.atInfo().addKeyValue("shipmentId", shipment.id()).addKeyValue("country", shipment.country()).log("Shipment sent");
         return shipment;
     }
 

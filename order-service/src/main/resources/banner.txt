@@ -10,5 +10,6 @@
  :: Java ::               (${java.version})
  :: Port ::               ${server.port}
  :: Metrics ::            Prometheus fetches them from /actuator/prometheus
+ :: Logs ::               ${logging.file.name}
  :: Database ::           ${spring.datasource.url}
 

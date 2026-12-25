@@ -1,6 +1,9 @@
 package com.org.observability.payment;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,6 +18,7 @@ import java.util.UUID;
 @RestController
 class PaymentController {
 
+    private static final Logger log = LoggerFactory.getLogger(PaymentController.class);
     private static final BigDecimal LIMIT = new BigDecimal("1000");
 
     enum Result { APPROVED, DECLINED }
@@ -41,6 +45,11 @@ class PaymentController {
                 .params(payment.id(), payment.amount(), result.name())
                 .update();
         registry.counter("payments.processed", "result", result.name().toLowerCase()).increment();
+        log.atLevel(result == Result.APPROVED ? Level.INFO : Level.WARN)
+                .addKeyValue("paymentId", payment.id())
+                .addKeyValue("amount", payment.amount())
+                .addKeyValue("result", result)
+                .log("Payment processed");
         return payment;
     }
 

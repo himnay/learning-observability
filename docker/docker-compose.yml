@@ -45,3 +45,19 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+
+  # http://localhost:8000 (admin / observability), first search: index=services
+  splunk:
+    image: splunk/splunk:10.9.0
+    container_name: learning-observability-splunk
+    platform: linux/amd64                  # there is no image for ARM
+    ports:
+      - "127.0.0.1:8000:8000"              # the web interface
+    environment:
+      # Splunk starts only when you have accepted its terms: copy .env.example to .env
+      SPLUNK_START_ARGS: ${SPLUNK_START_ARGS:-}
+      SPLUNK_GENERAL_TERMS: ${SPLUNK_GENERAL_TERMS:-}
+      SPLUNK_PASSWORD: observability       # local demo only
+    volumes:
+      - ./splunk/default.yml:/tmp/defaults/default.yml:ro
+      - ../logs:/logs:ro                   # the services write here, Splunk only reads

@@ -11,10 +11,14 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "LOG_DIR=target/logs")
 @Testcontainers
 class OrderMetricsTest {
 
@@ -26,7 +30,7 @@ class OrderMetricsTest {
     int port;
 
     @Test
-    void prometheusEndpointShowsRequestsOrdersAndConnections() {
+    void showsRequestsOrdersAndConnectionsAndWritesTheLogFile() throws IOException {
         RestClient client = RestClient.create("http://localhost:" + port);
 
         order(client, 2);
@@ -42,6 +46,12 @@ class OrderMetricsTest {
                         && line.contains("status=\"201\"") && line.contains("uri=\"/orders\""))
                 .anyMatch(line -> line.startsWith("http_server_requests_seconds_bucket{"))
                 .anyMatch(line -> line.startsWith("hikaricp_connections_idle{") && line.contains("pool=\"order-pool\""));
+
+        // one line of JSON for each log event
+        assertThat(Files.readAllLines(Path.of("target/logs/order-service.log")))
+                .allMatch(line -> line.startsWith("{\"@timestamp\":") && line.endsWith("}"))
+                .anyMatch(line -> line.contains("\"message\":\"Order accepted\"") && line.contains("\"quantity\":2")
+                        && line.contains("\"orderId\":\"") && line.contains("\"service\":\"order-service\""));
     }
 
     private static void order(RestClient client, int quantity) {
