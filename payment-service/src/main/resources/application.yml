@@ -12,6 +12,7 @@ management:
         url: http://localhost:9095/api/v1/otlp/v1/metrics   # straight to Prometheus
         step: 15s                                     # how often to send; the default is 1m
         base-time-unit: seconds                       # default: milliseconds, which changes the metric names
+        aggregation-temporality: cumulative           # the default: counters send their total; Prometheus needs this, Dynatrace needs delta
   opentelemetry:
     resource-attributes:
       service.instance.id: ${HOSTNAME:localhost}:${server.port}   # becomes the label instance
