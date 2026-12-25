@@ -99,11 +99,16 @@ Both services measure with Micrometer. The difference is how the numbers get to 
 
 <img src="images/micrometer-vs-otlp.svg" width="800" alt="Block diagram. Left: Prometheus fetches the metrics of order-service (pull). Right: payment-service sends its metrics to Prometheus by OTLP (push). Both end in the same time series, which Grafana reads.">
 
-| | Micrometer's Prometheus registry | OTLP |
+| | Micrometer | OTLP |
 |---|---|---|
 | **Service here** | `order-service` | `payment-service` |
 | **Who starts the call?** | Prometheus | the service |
 | **Dependencies** | `spring-boot-starter-actuator` and `micrometer-registry-prometheus` | `spring-boot-starter-opentelemetry` |
+| **Library** (1.17.2, as of 2026) | `micrometer-registry-prometheus` | `micrometer-registry-otlp`, brought in by the starter |
+| **Registry class** | `PrometheusMeterRegistry` | `OtlpMeterRegistry` |
+| **Package** | `io.micrometer.prometheusmetrics` | `io.micrometer.registry.otlp` |
+| **Scheduler class** | none; Prometheus decides when | `PushMeterRegistry`, the parent class of `OtlpMeterRegistry` |
+| **Class that sends** | none; Prometheus fetches | `OtlpHttpMetricsSender` |
 | **Address used** | `/actuator/prometheus` on the service | `/api/v1/otlp/v1/metrics` on Prometheus |
 | **What does Prometheus need?** | the address of every service in `prometheus.yml` | only `--web.enable-otlp-receiver` |
 | **Who sets the interval?** | Prometheus: `scrape_interval` | the service: `step` |
@@ -112,6 +117,10 @@ Both services measure with Micrometer. The difference is how the numbers get to 
 | **Metric names** | the usual ones, which most ready-made dashboards expect | [a few differ](#6-metric-names) |
 | **Jobs that run only for a short time** | can end before Prometheus fetches anything | send their last numbers when they stop normally |
 | **Change to another monitoring system** | it must understand the Prometheus format | change the URL, if the system accepts OTLP |
+
+**Which classes do the work?** Both registry classes extend `MeterRegistry`. The controllers ask only for `MeterRegistry`, and Spring Boot passes in the right one, so the code is the same in both services.
+
+How the sending works: `PushMeterRegistry` starts a Java `ScheduledExecutorService` with one thread, `otlp-metrics-publisher`. After every `step` (here 15 s) this thread calls `publish()` of `OtlpMeterRegistry`, which leaves the HTTP call to `OtlpHttpMetricsSender`, the "OTLP sender" in the diagram.
 
 **Which one to choose?** If you only use Prometheus and it can reach your services, take the Prometheus registry: it is simpler, and you get `up` for free. Take OTLP if Prometheus can't reach the services, if they run only for a short time, or if you already send traces and logs to an OpenTelemetry Collector.
 
