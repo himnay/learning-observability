@@ -1,11 +1,12 @@
-# <span style="color:hsl(200,80%,58%)">learning-observability — two ways to bring metrics to Prometheus</span>
+# <span style="color:hsl(200,80%,58%)">learning-observability — three ways to send metrics</span>
 
-A Spring Boot service measures itself: requests, memory, threads, and whatever you count yourself. Prometheus stores these numbers, and Grafana draws them. This project shows the two ways to get the numbers from the service into Prometheus:
+A Spring Boot service measures itself: requests, memory, threads, database connections, and whatever you count yourself. A monitoring system stores these numbers and draws them. This project shows three ways to get the numbers from the service to the monitoring system:
 
 - **`order-service` uses Micrometer's Prometheus registry.** Prometheus fetches the metrics from the service.
 - **`payment-service` uses OpenTelemetry.** The service sends the metrics to Prometheus.
+- **`shipping-service` uses Micrometer's Dynatrace registry.** The service sends the metrics to Dynatrace.
 
-Both services appear in the same Grafana dashboard. They run on Spring Boot 4.1.2 and Java 27 (as of 2026).
+The first two appear in the same Grafana dashboard, the third in Dynatrace. All services run on Spring Boot 4.1.2 and Java 27 (as of 2026).
 
 <a id="table-of-contents"></a>
 ## <a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of contents"></a>
@@ -14,10 +15,11 @@ Both services appear in the same Grafana dashboard. They run on Spring Boot 4.1.
 2. 🚀 [Run it](#2-run-it)
 3. 📥 [How does Prometheus get the metrics of order-service?](#3-order-service)
 4. 📤 [How does Prometheus get the metrics of payment-service?](#4-payment-service)
-5. ⚖️ [Micrometer vs OTLP vs Dynatrace: what is the difference?](#5-micrometer-otlp-dynatrace)
-6. 🏷️ [Why do some metric names differ?](#6-metric-names)
-7. 📈 [The dashboard](#7-the-dashboard)
-8. 🧪 [Tests](#8-tests)
+5. 📮 [How does Dynatrace get the metrics of shipping-service?](#5-shipping-service)
+6. ⚖️ [Micrometer vs OTLP vs Dynatrace: what is the difference?](#6-micrometer-otlp-dynatrace)
+7. 🏷️ [Why do some metric names differ?](#7-metric-names)
+8. 📈 [The dashboard](#8-the-dashboard)
+9. 🧪 [Tests](#9-tests)
 
 <a id="1-how-the-pieces-fit"></a>
 ## 1. 🏗️ <a name="h-01-how-do-the-pieces-fit-together"><img src="images/icons/heading/README/01-how-do-the-pieces-fit-together.svg" height="36" align="middle" alt="How do the pieces fit together?"></a>
@@ -27,11 +29,15 @@ flowchart LR
   P["payment-service<br/>:8086"] -->|"sends OTLP every 15 s"| M[("Prometheus<br/>:9095")]
   M -->|"fetches /actuator/prometheus<br/>every 15 s"| O["order-service<br/>:8085"]
   G["Grafana<br/>:3002"] -->|"asks with PromQL"| M
+  S["shipping-service<br/>:8087"] -.->|"sends every 10 s,<br/>when you switch it on"| DT[("Dynatrace")]
+  O & P & S --> DB[("PostgreSQL<br/>:5439")]
 ```
 
-The arrows show who starts the call, and that is the main difference between the two services. Prometheus and Grafana run in Docker, the services run directly on your computer.
+The arrows show who starts the call, and that is the main difference between the first two services. Prometheus, Grafana and PostgreSQL run in Docker, the services run directly on your computer.
 
-In both services, the code counts with Micrometer. `PaymentController` doesn't know anything about OpenTelemetry: only the dependency and the configuration are different.
+In all services, the code counts with Micrometer. `PaymentController` doesn't know anything about OpenTelemetry, and `ShipmentController` nothing about Dynatrace: only the dependency and the configuration are different.
+
+Every service stores what it receives in one small table. All three use the same database, but each has its own schema, such as `order_service`. Flyway creates the schema and the table at the first start, for example with [V1__create_orders.sql](order-service/src/main/resources/db/migration/V1__create_orders.sql).
 
 <a id="2-run-it"></a>
 ## 2. 🚀 <a name="h-02-run-it"><img src="images/icons/heading/README/02-run-it.svg" height="36" align="middle" alt="Run it"></a>
@@ -39,12 +45,13 @@ In both services, the code counts with Micrometer. `PaymentController` doesn't k
 You need Java 27 and Docker, and the repos `learning-bom` and `super-pom` installed in your local Maven repository.
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d    # Prometheus and Grafana
-./mvnw verify                                        # build and test both services
+docker compose -f docker/docker-compose.yml up -d    # PostgreSQL, Prometheus and Grafana
+./mvnw verify                                        # build and test all services (the tests start their own PostgreSQL)
 
 java -jar order-service/target/order-service-0.0.1-SNAPSHOT.jar        # first terminal
 java -jar payment-service/target/payment-service-0.0.1-SNAPSHOT.jar    # second terminal
-./traffic.sh                                                           # third terminal: sends orders and payments
+java -jar shipping-service/target/shipping-service-0.0.1-SNAPSHOT.jar  # third terminal
+./traffic.sh                                                           # fourth terminal: sends requests to all three
 ```
 
 After about a minute, open the dashboard and choose a service at the top.
@@ -54,22 +61,26 @@ After about a minute, open the dashboard and choose a service at the top.
 | Grafana | http://localhost:3002 | `admin` / `admin` |
 | The dashboard in Grafana | http://localhost:3002/d/spring-boot-services | the same |
 | Prometheus | http://localhost:9095 | none |
+| PostgreSQL | `jdbc:postgresql://localhost:5439/observability` | `observability` / `observability` |
 
 To send a request yourself:
 
 ```bash
 curl -H 'Content-Type: application/json' -d '{"product":"book","quantity":2}' localhost:8085/orders
 curl -H 'Content-Type: application/json' -d '{"amount":20}' localhost:8086/payments     # over 1000 is declined
+curl -H 'Content-Type: application/json' -d '{"product":"book","country":"DE"}' localhost:8087/shipments
+
+curl localhost:8085/orders      # the newest 20 from the database; also :8086/payments and :8087/shipments
 ```
 
 Or import [insomnia-collection.json](insomnia/insomnia-collection.json) into Insomnia. It has these requests, and queries that show the result in Prometheus.
 
-`docker compose -f docker/docker-compose.yml down` stops Prometheus and Grafana, and deletes the collected numbers.
+`docker compose -f docker/docker-compose.yml down` stops the containers, and deletes the collected numbers and the data in PostgreSQL.
 
 <a id="3-order-service"></a>
 ## 3. 📥 <a name="h-03-how-does-prometheus-get-the-metrics-of-order-service"><img src="images/icons/heading/README/03-how-does-prometheus-get-the-metrics-of-order-service.svg" height="36" align="middle" alt="How does Prometheus get the metrics of order-service?"></a>
 
-The service has two dependencies: `spring-boot-starter-actuator` measures and offers the endpoint, `micrometer-registry-prometheus` writes the numbers in the format of Prometheus. The endpoint must be opened in [application.yml](order-service/src/main/resources/application.yml), and [prometheus.yml](docker/prometheus/prometheus.yml) must have the address of the service.
+For the metrics, the service has two dependencies: `spring-boot-starter-actuator` measures and offers the endpoint, `micrometer-registry-prometheus` writes the numbers in the format of Prometheus. The endpoint must be opened in [application.yml](order-service/src/main/resources/application.yml), and [prometheus.yml](docker/prometheus/prometheus.yml) must have the address of the service.
 
 Look at the result with `curl localhost:8085/actuator/prometheus`.
 
@@ -94,20 +105,43 @@ There is no `up` for this service, because Prometheus never calls it. If it stop
 
 In a larger system, the services usually send to an OpenTelemetry Collector, which passes the metrics on. For the service, only the URL changes.
 
-<a id="5-micrometer-otlp-dynatrace"></a>
-## 5. ⚖️ <a name="h-05-micrometer-vs-otlp-vs-dynatrace-what-is-the-difference"><img src="images/icons/heading/README/05-micrometer-vs-otlp-vs-dynatrace-what-is-the-difference.svg" height="36" align="middle" alt="Micrometer vs OTLP vs Dynatrace: what is the difference?"></a>
+<a id="5-shipping-service"></a>
+## 5. 📮 <a name="h-05-how-does-dynatrace-get-the-metrics-of-shipping-service"><img src="images/icons/heading/README/05-how-does-dynatrace-get-the-metrics-of-shipping-service.svg" height="36" align="middle" alt="How does Dynatrace get the metrics of shipping-service?"></a>
+
+The dependency `micrometer-registry-dynatrace` sends the metrics to the Metrics API of Dynatrace, in Dynatrace's own text format. This is push, but not OTLP.
+
+**Sending is off at first,** because it needs a Dynatrace account. To switch it on, start the service with these environment variables:
+
+```bash
+export DT_ENABLED=true
+export DT_METRICS_URL=https://<environment-id>.live.dynatrace.com/api/v2/metrics/ingest
+export DT_API_TOKEN=...        # needs the scope metrics.ingest; never commit it
+```
+
+If you leave out the URL, the service sends to a OneAgent on the same computer. The settings are in [application.yml](shipping-service/src/main/resources/application.yml).
+
+In Dynatrace, your own metrics start with `shop.`, for example `shop.shipments.sent`. A counter line looks like this, and `delta` means "since the last delivery":
+
+```text
+shop.shipments.sent,application=shipping-service count,delta=1
+```
+
+This service doesn't appear in Grafana, because its metrics never reach Prometheus. Without Dynatrace, you can look at single numbers with `curl localhost:8087/actuator/metrics/shipments.sent`.
+
+<a id="6-micrometer-otlp-dynatrace"></a>
+## 6. ⚖️ <a name="h-06-micrometer-vs-otlp-vs-dynatrace-what-is-the-difference"><img src="images/icons/heading/README/06-micrometer-vs-otlp-vs-dynatrace-what-is-the-difference.svg" height="36" align="middle" alt="Micrometer vs OTLP vs Dynatrace: what is the difference?"></a>
 
 In all three ways, the service measures with Micrometer. The difference is how the numbers leave the service:
 
 - **Micrometer's Prometheus registry** (`order-service`) waits until Prometheus fetches them (pull).
 - **OTLP** (`payment-service`) sends them in an open standard format (push).
-- **The Dynatrace registry** also sends them, but in Dynatrace's own format (push). Many companies use it. This project doesn't.
+- **The Dynatrace registry** (`shipping-service`) also sends them, but in Dynatrace's own format (push).
 
-<img src="images/micrometer-otlp-dynatrace.svg" width="1000" alt="Block diagram with three columns. Prometheus fetches the metrics of order-service (pull). payment-service sends its metrics to Prometheus by OTLP (push). A service with the Dynatrace registry sends its metrics to the Metrics API of Dynatrace (push). Your code is the same in all three.">
+<img src="images/micrometer-otlp-dynatrace.svg" width="1000" alt="Block diagram with three columns. Prometheus fetches the metrics of order-service (pull). payment-service sends its metrics to Prometheus by OTLP (push). shipping-service sends its metrics to the Metrics API of Dynatrace (push). Your code is the same in all three.">
 
 | | Micrometer | OTLP | Dynatrace registry |
 |---|---|---|---|
-| **Service here** | `order-service` | `payment-service` | none; only for comparison |
+| **Service here** | `order-service` | `payment-service` | `shipping-service` |
 | **Who starts the call?** | Prometheus | the service | the service |
 | **You add to the `pom.xml`** | `spring-boot-starter-actuator` and `micrometer-registry-prometheus` | `spring-boot-starter-actuator` and `spring-boot-starter-opentelemetry` | `spring-boot-starter-actuator` and `micrometer-registry-dynatrace` |
 | **What is Actuator for?** | `/actuator/prometheus`, which Prometheus fetches, and `/actuator/health` and `/actuator/info` | only `/actuator/health` and `/actuator/info`; sending works without it | the same as for OTLP (in Spring Boot 3, the metrics need Actuator too) |
@@ -124,7 +158,7 @@ In all three ways, the service measures with Micrometer. The difference is how t
 | **What does a counter send?** | always the total since the start (cumulative) | the total by default; with `aggregation-temporality: delta` only the change since the last send. **Prometheus needs cumulative, Dynatrace needs delta** | always only the change since the last send (delta) |
 | **Is the service down?** | `up` changes to 0 | there is no `up`; the values end, and an alert needs `absent()` | no `up` either; the values end |
 | **Look at the metrics directly** | open the address in a browser | not possible; ask Prometheus | not possible; look in Dynatrace |
-| **Metric names** | the usual ones, which most ready-made dashboards expect | [a few differ](#6-metric-names) | the names from the code, such as `orders.accepted` |
+| **Metric names** | the usual ones, which most ready-made dashboards expect | [a few differ](#7-metric-names) | the names from the code, such as `orders.accepted` |
 | **Jobs that run only for a short time** | can end before Prometheus fetches anything | send their last numbers when they stop normally | send their last numbers when they stop normally |
 | **Change to another monitoring system** | it must understand the Prometheus format | change the URL, and if needed the login and `aggregation-temporality`, if the system accepts OTLP | change the library and the settings: only Dynatrace understands this format |
 
@@ -149,8 +183,8 @@ management:
 
 More in the Dynatrace documentation: [OTLP registry](https://docs.dynatrace.com/docs/ingest-from/extend-dynatrace/extend-metrics/ingestion-methods/micrometer/otlp-registry) and [Dynatrace registry](https://docs.dynatrace.com/docs/ingest-from/extend-dynatrace/extend-metrics/ingestion-methods/micrometer/dynatrace-registry).
 
-<a id="6-metric-names"></a>
-## 6. 🏷️ <a name="h-06-why-do-some-metric-names-differ"><img src="images/icons/heading/README/06-why-do-some-metric-names-differ.svg" height="36" align="middle" alt="Why do some metric names differ?"></a>
+<a id="7-metric-names"></a>
+## 7. 🏷️ <a name="h-07-why-do-some-metric-names-differ"><img src="images/icons/heading/README/07-why-do-some-metric-names-differ.svg" height="36" align="middle" alt="Why do some metric names differ?"></a>
 
 The HTTP metrics have the same names on both ways. A few others don't, because Micrometer adds the unit to the name for Prometheus, and the OTLP way leaves out units such as "threads":
 
@@ -165,19 +199,31 @@ The dashboard accepts both, for example with `{__name__=~"jvm_threads_live(_thre
 
 **Be careful with names that end in `created`.** The Prometheus library reserves this ending and removes it: a counter `orders.created` becomes `orders_total`. That's why the counter here is called `orders.accepted`.
 
-<a id="7-the-dashboard"></a>
-## 7. 📈 <a name="h-07-the-dashboard"><img src="images/icons/heading/README/07-the-dashboard.svg" height="36" align="middle" alt="The dashboard"></a>
+<a id="8-the-dashboard"></a>
+## 8. 📈 <a name="h-08-the-dashboard"><img src="images/icons/heading/README/08-the-dashboard.svg" height="36" align="middle" alt="The dashboard"></a>
 
 Grafana loads [spring-boot-services.json](docker/grafana/provisioning/dashboards/spring-boot-services.json) at the start. It comes from the dashboard of the `llm-gateway` project, without the panels about language models. New are two panels: requests per endpoint and status, and orders and payments.
 
 The panel for orders and payments shows only what the selected service counts. The panels for garbage collection stay empty until the first collection.
 
+**The section "Database connections (Hikari)"** shows the connection pool. Spring Boot measures it by itself as soon as a service has a datasource:
+
+| Panel | What to look for |
+|---|---|
+| Connections now and over time | `active` close to `max`: the pool is nearly used up |
+| Threads waiting | should be 0; if not, the pool is too small or connections are held too long |
+| Timeouts | should be 0; each one is a failed request |
+| Average wait and average use | a long use often means a slow query or too much work inside a transaction |
+
+`active` is usually 0 here, because a query takes only a few milliseconds and Prometheus looks only every 15 seconds.
+
 To change the dashboard, edit it in Grafana, export it as JSON and replace the file.
 
-<a id="8-tests"></a>
-## 8. 🧪 <a name="h-08-tests"><img src="images/icons/heading/README/08-tests.svg" height="36" align="middle" alt="Tests"></a>
+<a id="9-tests"></a>
+## 9. 🧪 <a name="h-09-tests"><img src="images/icons/heading/README/09-tests.svg" height="36" align="middle" alt="Tests"></a>
 
-`./mvnw verify` needs no Docker. Each service has one test that starts it, sends requests and looks at the metrics:
+`./mvnw verify` needs Docker: each test starts its own PostgreSQL with Testcontainers. Each service has one test that starts it, sends requests, reads the data back and looks at the metrics:
 
 - [OrderMetricsTest](order-service/src/test/java/com/org/observability/order/OrderMetricsTest.java) reads `/actuator/prometheus`.
 - [PaymentMetricsTest](payment-service/src/test/java/com/org/observability/payment/PaymentMetricsTest.java) starts a small HTTP server in place of Prometheus and checks what the service sends.
+- [ShippingMetricsTest](shipping-service/src/test/java/com/org/observability/shipping/ShippingMetricsTest.java) does the same in place of Dynatrace. It hasn't been tested with a real Dynatrace account.

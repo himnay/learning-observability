@@ -1,6 +1,15 @@
 spring:
   application:
     name: payment-service                             # becomes the label job
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5439/observability}
+    username: ${DB_USER:observability}
+    password: ${DB_PASSWORD:observability}            # local demo only
+    hikari:
+      pool-name: payment-pool                         # becomes the label pool
+      schema: payment_service                         # every service has its own schema in the same database
+  flyway:
+    default-schema: payment_service                   # Flyway creates it at the first start
 
 server:
   port: 8086

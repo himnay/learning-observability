@@ -1,0 +1,14 @@
+
+  ___          _              ____                  _
+ / _ \ _ __ __| | ___ _ __   / ___|  ___ _ ____   _(_) ___ ___
+| | | | '__/ _` |/ _ \ '__|  \___ \ / _ \ '__\ \ / / |/ __/ _ \
+| |_| | | | (_| |  __/ |      ___) |  __/ |   \ V /| | (_|  __/
+ \___/|_|  \__,_|\___|_|     |____/ \___|_|    \_/ |_|\___\___|
+
+ :: order-service ::      (v0.0.1-SNAPSHOT)
+ :: Spring Boot ::        (${spring-boot.version})
+ :: Java ::               (${java.version})
+ :: Port ::               ${server.port}
+ :: Metrics ::            Prometheus fetches them from /actuator/prometheus
+ :: Database ::           ${spring.datasource.url}
+

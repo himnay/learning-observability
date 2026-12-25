@@ -8,10 +8,14 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -25,10 +29,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** A small HTTP server takes the place of Prometheus and keeps what the service sends. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Testcontainers
 class PaymentMetricsTest {
 
     private static final BlockingQueue<ExportMetricsServiceRequest> RECEIVED = new LinkedBlockingQueue<>();
     private static HttpServer receiver;
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
 
     @LocalServerPort
     int port;
@@ -58,12 +67,15 @@ class PaymentMetricsTest {
         assertThat(pay(client, "20")).contains("APPROVED");
         assertThat(pay(client, "5000")).contains("DECLINED");
 
+        assertThat(client.get().uri("/payments").retrieve().body(String.class)).contains("APPROVED", "DECLINED");
+
         ExportMetricsServiceRequest request = nextRequestWithBothResults();
 
         assertThat(request.getResourceMetrics(0).getResource().getAttributesList())
                 .extracting(KeyValue::getKey).contains("service.name", "service.instance.id");
         assertThat(metric(request, "payments.processed").getSum().getDataPointsList())
                 .allMatch(point -> point.getAsDouble() == 1.0);
+        assertThat(metric(request, "hikaricp.connections.idle").getGauge().getDataPointsCount()).isEqualTo(1);
         // Milliseconds here would mean other metric names in Prometheus, and an empty dashboard.
         assertThat(metric(request, "http.server.requests").getUnit()).isEqualTo("seconds");
     }

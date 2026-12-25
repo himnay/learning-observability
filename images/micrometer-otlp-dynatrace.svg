@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="850" viewBox="0 0 1060 850" role="img" aria-label="Block diagram with three columns. Prometheus fetches the metrics of order-service (pull). payment-service sends its metrics to Prometheus by OTLP (push). A service with the Dynatrace registry sends its metrics to the Metrics API of Dynatrace (push). Your code is the same in all three." font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Liberation Sans', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="850" viewBox="0 0 1060 850" role="img" aria-label="Block diagram with three columns. Prometheus fetches the metrics of order-service (pull). payment-service sends its metrics to Prometheus by OTLP (push). shipping-service sends its metrics to the Metrics API of Dynatrace (push). Your code is the same in all three." font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'Liberation Sans', sans-serif">
 <defs><marker id="pull" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="pullB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d4ed8"/></marker><marker id="push" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker><marker id="pushB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker><marker id="dyn" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6d28d9"/></marker><marker id="dynB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6d28d9"/></marker><marker id="same" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker><marker id="sameB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker></defs>
 <rect width="1060" height="850" rx="12" fill="#fafafa"/>
 <text x="180" y="38" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">Micrometer: PULL</text>
@@ -30,8 +30,8 @@
 <rect x="375.0" y="276" width="270" height="60" rx="6" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5"/>
 <text x="510" y="301" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">OTLP sender</text>
 <text x="510" y="322" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">sends every 15 s (step)</text>
-<rect stroke-dasharray="7 5" x="725" y="58" width="310" height="302" rx="10" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
-<text x="880.0" y="85" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">any other service</text>
+<rect  x="725" y="58" width="310" height="302" rx="10" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
+<text x="880.0" y="85" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">shipping-service :8087</text>
 <rect x="745.0" y="100" width="270" height="60" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
 <text x="880" y="125" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Your code</text>
 <text x="880" y="146" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">counts with Micrometer</text>
@@ -42,7 +42,7 @@
 <path d="M880 248V272" fill="none" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#dyn)"/>
 <rect x="745.0" y="276" width="270" height="60" rx="6" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
 <text x="880" y="301" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Dynatrace sender</text>
-<text x="880" y="322" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">sends every step, e.g. 10 s</text>
+<text x="880" y="322" text-anchor="middle" font-size="14" font-weight="400" fill="#374151">sends every 10 s (step)</text>
 <rect  x="25" y="470" width="640" height="230" rx="10" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
 <text x="345.0" y="497" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Prometheus :9095</text>
 <rect stroke-dasharray="7 5" x="725" y="470" width="310" height="230" rx="10" fill="#ffffff" stroke="#374151" stroke-width="1.5"/>
@@ -86,5 +86,5 @@
 <text x="892" y="728" text-anchor="start" font-size="14" font-weight="400" fill="#374151">DQL</text>
 <text x="25" y="830" text-anchor="start" font-size="14" font-weight="400" fill="#374151">Thick arrow: points from the caller to the one called</text>
 <text x="425" y="830" text-anchor="start" font-size="14" font-weight="400" fill="#374151">Coloured: the parts that differ</text>
-<text x="755" y="830" text-anchor="start" font-size="14" font-weight="400" fill="#374151">Dashed: not part of this project</text>
+<text x="755" y="830" text-anchor="start" font-size="14" font-weight="400" fill="#374151">Dashed: needs a Dynatrace account</text>
 </svg>

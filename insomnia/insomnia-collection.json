@@ -10,7 +10,7 @@
       "parentId": null,
       "scope": "collection",
       "name": "Learning Observability",
-      "description": "order-service (Micrometer), payment-service (OpenTelemetry), and Prometheus"
+      "description": "order-service (Micrometer), payment-service (OpenTelemetry), shipping-service (Dynatrace), and Prometheus"
     },
     {
       "_id": "env_observability_base",
@@ -20,6 +20,7 @@
       "data": {
         "orderUrl": "http://localhost:8085",
         "paymentUrl": "http://localhost:8086",
+        "shippingUrl": "http://localhost:8087",
         "prometheusUrl": "http://localhost:9095"
       }
     },
@@ -66,6 +67,15 @@
         "mimeType": "application/json",
         "text": "{\n  \"product\": \"book\",\n  \"quantity\": 0\n}"
       }
+    },
+    {
+      "_id": "req_observability_order_list",
+      "_type": "request",
+      "parentId": "fld_observability_orders",
+      "name": "List orders",
+      "method": "GET",
+      "url": "{{ _.orderUrl }}/orders",
+      "description": "200. The newest 20 orders from the database."
     },
     {
       "_id": "req_observability_order_health",
@@ -140,6 +150,15 @@
       }
     },
     {
+      "_id": "req_observability_payment_list",
+      "_type": "request",
+      "parentId": "fld_observability_payments",
+      "name": "List payments",
+      "method": "GET",
+      "url": "{{ _.paymentUrl }}/payments",
+      "description": "200. The newest 20 payments from the database."
+    },
+    {
       "_id": "req_observability_payment_health",
       "_type": "request",
       "parentId": "fld_observability_payments",
@@ -156,6 +175,77 @@
       "method": "GET",
       "url": "{{ _.paymentUrl }}/actuator/info",
       "description": "200. Version, build time and Git commit"
+    },
+    {
+      "_id": "fld_observability_shipments",
+      "_type": "request_group",
+      "parentId": "wrk_observability",
+      "name": "shipping-service (Dynatrace)",
+      "description": "Sends its metrics to Dynatrace, not to Prometheus."
+    },
+    {
+      "_id": "req_observability_shipment_send",
+      "_type": "request",
+      "parentId": "fld_observability_shipments",
+      "name": "Send shipment",
+      "method": "POST",
+      "url": "{{ _.shippingUrl }}/shipments",
+      "description": "201. Adds 1 to the counter shipments.sent.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"product\": \"book\",\n  \"country\": \"DE\"\n}"
+      }
+    },
+    {
+      "_id": "req_observability_shipment_list",
+      "_type": "request",
+      "parentId": "fld_observability_shipments",
+      "name": "List shipments",
+      "method": "GET",
+      "url": "{{ _.shippingUrl }}/shipments",
+      "description": "200. The newest 20 shipments from the database."
+    },
+    {
+      "_id": "req_observability_shipment_health",
+      "_type": "request",
+      "parentId": "fld_observability_shipments",
+      "name": "Health",
+      "method": "GET",
+      "url": "{{ _.shippingUrl }}/actuator/health",
+      "description": "200, status UP"
+    },
+    {
+      "_id": "req_observability_shipment_info",
+      "_type": "request",
+      "parentId": "fld_observability_shipments",
+      "name": "Info",
+      "method": "GET",
+      "url": "{{ _.shippingUrl }}/actuator/info",
+      "description": "200. Version, build time and Git commit"
+    },
+    {
+      "_id": "req_observability_shipment_counter",
+      "_type": "request",
+      "parentId": "fld_observability_shipments",
+      "name": "Counter shipments.sent",
+      "method": "GET",
+      "url": "{{ _.shippingUrl }}/actuator/metrics/shipments.sent",
+      "description": "Works without Dynatrace. When sending is on, it shows only the last complete interval of 10 seconds."
+    },
+    {
+      "_id": "req_observability_shipment_connections",
+      "_type": "request",
+      "parentId": "fld_observability_shipments",
+      "name": "Active connections",
+      "method": "GET",
+      "url": "{{ _.shippingUrl }}/actuator/metrics/hikaricp.connections.active",
+      "description": "Database connections in use now"
     },
     {
       "_id": "fld_observability_prometheus",
@@ -205,6 +295,21 @@
         {
           "name": "query",
           "value": "up{job=\"order-service\"}"
+        }
+      ]
+    },
+    {
+      "_id": "req_observability_prom_connections",
+      "_type": "request",
+      "parentId": "fld_observability_prometheus",
+      "name": "Database connections",
+      "method": "GET",
+      "url": "{{ _.prometheusUrl }}/api/v1/query",
+      "description": "Idle connections of order-service and payment-service",
+      "parameters": [
+        {
+          "name": "query",
+          "value": "hikaricp_connections_idle"
         }
       ]
     }
