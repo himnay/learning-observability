@@ -77,6 +77,15 @@
       "description": "200, status UP"
     },
     {
+      "_id": "req_observability_order_info",
+      "_type": "request",
+      "parentId": "fld_observability_orders",
+      "name": "Info",
+      "method": "GET",
+      "url": "{{ _.orderUrl }}/actuator/info",
+      "description": "200. Version, build time and Git commit"
+    },
+    {
       "_id": "req_observability_order_metrics",
       "_type": "request",
       "parentId": "fld_observability_orders",
@@ -129,6 +138,24 @@
         "mimeType": "application/json",
         "text": "{\n  \"amount\": 1500\n}"
       }
+    },
+    {
+      "_id": "req_observability_payment_health",
+      "_type": "request",
+      "parentId": "fld_observability_payments",
+      "name": "Health",
+      "method": "GET",
+      "url": "{{ _.paymentUrl }}/actuator/health",
+      "description": "200, status UP"
+    },
+    {
+      "_id": "req_observability_payment_info",
+      "_type": "request",
+      "parentId": "fld_observability_payments",
+      "name": "Info",
+      "method": "GET",
+      "url": "{{ _.paymentUrl }}/actuator/info",
+      "description": "200. Version, build time and Git commit"
     },
     {
       "_id": "fld_observability_prometheus",

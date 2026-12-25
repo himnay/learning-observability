@@ -78,7 +78,7 @@ Prometheus notices when the service is gone. Stop it, and the query `up{job="ord
 <a id="4-payment-service"></a>
 ## 4. 📤 <a name="h-04-how-does-prometheus-get-the-metrics-of-payment-service"><img src="images/icons/heading/README/04-how-does-prometheus-get-the-metrics-of-payment-service.svg" height="36" align="middle" alt="How does Prometheus get the metrics of payment-service?"></a>
 
-One dependency is enough: `spring-boot-starter-opentelemetry`. The service sends its metrics in the OpenTelemetry format, OTLP, to the address in [application.yml](payment-service/src/main/resources/application.yml). Prometheus accepts them because it is started with `--web.enable-otlp-receiver` in [docker-compose.yml](docker/docker-compose.yml). It doesn't need to know the service.
+For the metrics, one dependency is enough: `spring-boot-starter-opentelemetry`. The service sends its metrics in the OpenTelemetry format, OTLP, to the address in [application.yml](payment-service/src/main/resources/application.yml). Prometheus accepts them because it is started with `--web.enable-otlp-receiver` in [docker-compose.yml](docker/docker-compose.yml). It doesn't need to know the service.
 
 Three settings make the result look like that of `order-service`:
 
@@ -87,6 +87,8 @@ Three settings make the result look like that of `order-service`:
 | `base-time-unit: seconds` | times are in milliseconds, and the metrics get other names |
 | `service.instance.id` | the label `instance` is missing, and two instances write into the same series |
 | `management.metrics.tags.application` | the label `application` is missing, and the dashboard doesn't find the service |
+
+The second dependency, `spring-boot-starter-actuator`, has nothing to do with sending. It offers `/actuator/health` and `/actuator/info`, which almost every service needs, for example for the health checks of Kubernetes.
 
 There is no `up` for this service, because Prometheus never calls it. If it stops, its values just end. An alert for that needs `absent()`.
 
@@ -107,8 +109,9 @@ In all three ways, the service measures with Micrometer. The difference is how t
 |---|---|---|---|
 | **Service here** | `order-service` | `payment-service` | none; only for comparison |
 | **Who starts the call?** | Prometheus | the service | the service |
-| **Dependencies** | `spring-boot-starter-actuator` and `micrometer-registry-prometheus` | `spring-boot-starter-opentelemetry` | `spring-boot-starter-actuator` and `micrometer-registry-dynatrace` |
-| **Library** (1.17.2, as of 2026) | `micrometer-registry-prometheus` | `micrometer-registry-otlp`, brought in by the starter | `micrometer-registry-dynatrace` |
+| **You add to the `pom.xml`** | `spring-boot-starter-actuator` and `micrometer-registry-prometheus` | `spring-boot-starter-actuator` and `spring-boot-starter-opentelemetry` | `spring-boot-starter-actuator` and `micrometer-registry-dynatrace` |
+| **What is Actuator for?** | `/actuator/prometheus`, which Prometheus fetches, and `/actuator/health` and `/actuator/info` | only `/actuator/health` and `/actuator/info`; sending works without it | the same as for OTLP (in Spring Boot 3, the metrics need Actuator too) |
+| **Library with the registry class** (1.17.2, as of 2026) | `micrometer-registry-prometheus`, added directly | `micrometer-registry-otlp`; you don't add it, `spring-boot-starter-opentelemetry` brings it in | `micrometer-registry-dynatrace`, added directly |
 | **Registry class** | `PrometheusMeterRegistry` | `OtlpMeterRegistry` | `DynatraceMeterRegistry` |
 | **Package** | `io.micrometer.prometheusmetrics` | `io.micrometer.registry.otlp` | `io.micrometer.dynatrace` |
 | **Scheduler class** | none; Prometheus decides when | `PushMeterRegistry`, the parent class of `OtlpMeterRegistry` | `PushMeterRegistry`, also a parent class |

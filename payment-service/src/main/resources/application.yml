@@ -6,6 +6,10 @@ server:
   port: 8086
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info                         # no prometheus: this service sends its metrics by itself
   otlp:
     metrics:
       export:

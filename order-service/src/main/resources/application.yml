@@ -9,7 +9,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, prometheus                   # Prometheus fetches /actuator/prometheus
+        include: health, info, prometheus             # Prometheus fetches /actuator/prometheus
   metrics:
     tags:
       application: ${spring.application.name}         # the dashboard selects a service by this label
