@@ -25,16 +25,7 @@ The first two appear in the same Grafana dashboard, the third in Dynatrace. Splu
 <a id="1-how-the-pieces-fit"></a>
 ## 1. 🏗️ <a name="h-01-how-do-the-pieces-fit-together"><img src="images/icons/heading/README/01-how-do-the-pieces-fit-together.svg" height="36" align="middle" alt="How do the pieces fit together?"></a>
 
-```mermaid
-flowchart LR
-  P["payment-service<br/>:8086"] -->|"sends OTLP every 15 s"| M[("Prometheus<br/>:9095")]
-  M -->|"fetches /actuator/prometheus<br/>every 15 s"| O["order-service<br/>:8085"]
-  G["Grafana<br/>:3002"] -->|"asks with PromQL"| M
-  S["shipping-service<br/>:8087"] -.->|"sends every 10 s,<br/>when you switch it on"| DT[("Dynatrace")]
-  O & P & S --> DB[("PostgreSQL<br/>:5439")]
-  O & P & S -->|"write"| L["log files<br/>in logs/"]
-  SP[("Splunk<br/>:8000")] -->|"reads"| L
-```
+<img src="images/diagrams/readme-01-how-do-the-pieces-fit-together.jpg" width="908" alt="How do the pieces fit together?">
 
 The arrows show who starts the call, and that is the main difference between the first two services. Prometheus, Grafana, PostgreSQL and Splunk run in Docker, the services run directly on your computer.
 
