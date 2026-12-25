@@ -25,7 +25,7 @@ The first two appear in the same Grafana dashboard, the third in Dynatrace. Splu
 <a id="1-how-the-pieces-fit"></a>
 ## 1. 🏗️ <a name="h-01-how-do-the-pieces-fit-together"><img src="images/icons/heading/README/01-how-do-the-pieces-fit-together.svg" height="36" align="middle" alt="How do the pieces fit together?"></a>
 
-<img src="images/diagrams/readme-01-how-do-the-pieces-fit-together.jpg" width="908" alt="How do the pieces fit together?">
+<img src="images/diagrams/readme-01-how-do-the-pieces-fit-together.jpg" width="931" alt="How do the pieces fit together?">
 
 The arrows show who starts the call, and that is the main difference between the first two services. Prometheus, Grafana, PostgreSQL and Splunk run in Docker, the services run directly on your computer.
 
