@@ -1,0 +1,4 @@
+# Everyone may see the dashboard and the monitors, in every app; only an admin may change them.
+[]
+access = read : [ * ], write : [ admin ]
+export = system

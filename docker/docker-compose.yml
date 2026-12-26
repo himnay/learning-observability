@@ -47,6 +47,7 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
 
   # http://localhost:8000 (admin / observability), first search: index=services
+  # dashboard: http://localhost:8000/app/learning_observability
   splunk:
     image: splunk/splunk:10.9.0
     container_name: learning-observability-splunk
@@ -58,6 +59,9 @@ services:
       SPLUNK_START_ARGS: ${SPLUNK_START_ARGS:-}
       SPLUNK_GENERAL_TERMS: ${SPLUNK_GENERAL_TERMS:-}
       SPLUNK_PASSWORD: observability       # local demo only
+      SPLUNK_ANSIBLE_PRE_TASKS: file:///tmp/install-app.yml   # copies the dashboard and the monitors into Splunk
     volumes:
       - ./splunk/default.yml:/tmp/defaults/default.yml:ro
+      - ./splunk/install-app.yml:/tmp/install-app.yml:ro
+      - ./splunk/learning_observability:/tmp/apps/learning_observability:ro
       - ../logs:/logs:ro                   # the services write here, Splunk only reads

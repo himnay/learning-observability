@@ -58,6 +58,7 @@ After about a minute, open the dashboard and choose a service at the top.
 | The dashboard in Grafana | http://localhost:3002/d/spring-boot-services | the same |
 | Prometheus | http://localhost:9095 | none |
 | Splunk | http://localhost:8000 | `admin` / `observability` |
+| The dashboard in Splunk | http://localhost:8000/app/learning_observability | the same |
 | PostgreSQL | `jdbc:postgresql://localhost:5439/observability` | `observability` / `observability` |
 
 To send a request yourself:
@@ -244,6 +245,23 @@ Start the services in the folder of this repo, as above, or set `LOG_DIR` to the
 | `index=services` followed by `\| timechart count by service` | log events over time, one line for each service |
 
 Because the logs are JSON, Splunk knows fields such as `service`, `level` and `orderId` without any further setup. A stack trace stays in one event.
+
+**The dashboard** at http://localhost:8000/app/learning_observability shows the same logs as numbers and charts: orders, payments and shipments, warnings and errors, starts and stops. Choose the time and the service at the top. A click on a warning opens the events behind it.
+
+**The monitors** look at the logs every minute. Splunk calls them alerts:
+
+| Monitor | Fires when, in the last 5 minutes |
+|---|---|
+| Errors in a service | a service logged at least one `ERROR`; this includes a failed start |
+| Service stopped | a service shut down and hasn't started again |
+| Many payments declined | more than 30 % of at least 20 payments were declined |
+| Many orders rejected | more than 25 % of at least 20 orders were invalid |
+
+With `traffic.sh`, about 17 % of the payments and 10 % of the orders fail, so nothing fires. To see a monitor fire, stop a service with Ctrl+C and wait a minute.
+
+A monitor that fired appears in the dashboard and in Splunk under "Activity > Triggered Alerts". It then stays silent for 10 minutes for this service. Nothing is sent by email, because that needs a mail server. A killed process (`kill -9`) logs nothing, so the logs can't show it. For that, Prometheus is the better place.
+
+Dashboard and monitors are files in [docker/splunk/learning_observability](docker/splunk/learning_observability): [services_overview.xml](docker/splunk/learning_observability/default/data/ui/views/services_overview.xml) and [savedsearches.conf](docker/splunk/learning_observability/default/savedsearches.conf). After a change, run `docker compose -f docker/docker-compose.yml restart splunk`. What you change in Splunk's web interface stays in the container and wins over the files.
 
 **If Splunk isn't running,** the services keep writing, and Splunk reads the rest of the files later. But every day, or after 10 MB, Spring Boot starts a new file and packs the old one (`.gz`). Splunk doesn't read packed files here, so it misses what it hasn't read by then. Packed files are deleted after 7 days.
 

@@ -1,0 +1,8 @@
+# The Splunk container runs this Ansible task at every start, before Splunk itself starts.
+# A direct mount into etc/apps doesn't work: the container then can't create the rest of etc at its first start.
+- name: Copy the dashboard and the monitors into Splunk
+  ansible.builtin.copy:
+    src: /tmp/apps/learning_observability
+    remote_src: true
+    dest: /opt/splunk/etc/apps/
+    mode: u=rwX,go=rX

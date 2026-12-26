@@ -1,0 +1,213 @@
+<form version="1.1" theme="dark">
+  <label>Services: logs</label>
+  <description>order-service, payment-service and shipping-service, from their logs (index=services)</description>
+
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="time">
+      <label>Time</label>
+      <default>
+        <earliest>-60m@m</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+    <input type="dropdown" token="service">
+      <label>Service</label>
+      <choice value="*">All</choice>
+      <default>*</default>
+      <fieldForLabel>service</fieldForLabel>
+      <fieldForValue>service</fieldForValue>
+      <search>
+        <query>index=services | stats count by service</query>
+        <earliest>-30d@d</earliest>
+        <latest>now</latest>
+      </search>
+    </input>
+  </fieldset>
+
+  <row>
+    <panel>
+      <single>
+        <title>Orders accepted</title>
+        <search>
+          <query>index=services service=$service|s$ message="Order accepted" | stats count</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="rangeColors">["0x4c9dff","0x4c9dff"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Orders rejected (%)</title>
+        <search>
+          <query>index=services service=$service|s$ (message="Order accepted" OR message="Order rejected")
+| stats count as orders count(eval(message="Order rejected")) as rejected
+| eval percent=if(orders=0, 0, round(100*rejected/orders, 1)) | fields percent</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="numberPrecision">0.0</option>
+        <option name="unit">%</option>
+        <option name="rangeColors">["0x4cc38a","0xff6b81"]</option>
+        <option name="rangeValues">[25]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Payments approved</title>
+        <search>
+          <query>index=services service=$service|s$ message="Payment processed" result=APPROVED | stats count</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="rangeColors">["0x4c9dff","0x4c9dff"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Payments declined (%)</title>
+        <search>
+          <query>index=services service=$service|s$ message="Payment processed"
+| stats count as payments count(eval(result="DECLINED")) as declined
+| eval percent=if(payments=0, 0, round(100*declined/payments, 1)) | fields percent</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="numberPrecision">0.0</option>
+        <option name="unit">%</option>
+        <option name="rangeColors">["0x4cc38a","0xff6b81"]</option>
+        <option name="rangeValues">[30]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Shipments sent</title>
+        <search>
+          <query>index=services service=$service|s$ message="Shipment sent" | stats count</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="rangeColors">["0x4c9dff","0x4c9dff"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Errors</title>
+        <search>
+          <query>index=services service=$service|s$ level=ERROR | stats count</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="drilldown">none</option>
+        <option name="rangeColors">["0x4cc38a","0xff6b81"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <chart>
+        <title>Orders, payments and shipments over time</title>
+        <search>
+          <query>index=services service=$service|s$ (message="Order accepted" OR message="Order rejected" OR message="Payment processed" OR message="Shipment sent")
+| eval what=case(result="APPROVED", "Payment approved", result="DECLINED", "Payment declined", true(), message)
+| timechart count by what</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">line</option>
+        <option name="charting.axisTitleX.visibility">collapsed</option>
+        <option name="charting.axisTitleY.visibility">collapsed</option>
+        <option name="charting.legend.placement">bottom</option>
+        <option name="charting.fieldColors">{"Order accepted":0x4c9dff,"Order rejected":0xff9d4c,"Payment approved":0x4cc38a,"Payment declined":0xff6b81,"Shipment sent":0xb98cff}</option>
+      </chart>
+    </panel>
+    <panel>
+      <chart>
+        <title>Warnings and errors over time</title>
+        <search>
+          <query>index=services service=$service|s$ (level=WARN OR level=ERROR)
+| eval what=service." ".level | timechart count by what</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.axisTitleX.visibility">collapsed</option>
+        <option name="charting.axisTitleY.visibility">collapsed</option>
+        <option name="charting.legend.placement">bottom</option>
+      </chart>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <table>
+        <title>Monitors that fired</title>
+        <search>
+          <query>index=_audit action=alert_fired ss_app=learning_observability
+| eval severity=case(severity=3, "medium", severity=4, "high", severity=5, "critical", true(), severity)
+| sort 0 - _time | table _time ss_name severity | rename ss_name as monitor</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">8</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <table>
+        <title>Starts and stops</title>
+        <search>
+          <query>index=services service=$service|s$ (message="Graceful shutdown complete" OR message="Started *")
+| regex message="^(Graceful shutdown complete|Started \S+ in )"
+| rex field=message "^Started \S+ in (?&lt;seconds&gt;[\d.]+) seconds"
+| eval what=if(isnull(seconds), "stopped", "started in ".seconds." s")
+| sort 0 - _time | table _time service what</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <option name="count">8</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <table>
+        <title>Newest warnings and errors (click a row to see the whole event)</title>
+        <search>
+          <query>index=services service=$service|s$ (level=WARN OR level=ERROR)
+| eval details=case(isnotnull(amount), "amount=".amount, isnotnull(quantity), "quantity=".quantity, isnotnull(stack_trace), mvindex(split(stack_trace, "
+"), 0))
+| eval from=_time, to=_time+0.001
+| sort 100 - _time | table _time service level message details from to</query>
+          <earliest>$time.earliest$</earliest>
+          <latest>$time.latest$</latest>
+        </search>
+        <fields>["_time","service","level","message","details"]</fields>
+        <option name="count">10</option>
+        <option name="drilldown">row</option>
+        <drilldown>
+          <link target="_blank">search?q=search index%3Dservices service%3D$row.service|u$ level%3D$row.level|u$&amp;earliest=$row.from$&amp;latest=$row.to$</link>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+</form>
