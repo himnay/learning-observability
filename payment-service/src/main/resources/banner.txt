@@ -1,16 +1,16 @@
 
- ____                                  _      ____                  _
-|  _ \ __ _ _   _ _ __ ___   ___ _ __ | |_   / ___|  ___ _ ____   _(_) ___ ___
-| |_) / _` | | | | '_ ` _ \ / _ \ '_ \| __|  \___ \ / _ \ '__\ \ / / |/ __/ _ \
-|  __/ (_| | |_| | | | | | |  __/ | | | |_    ___) |  __/ |   \ V /| | (_|  __/
-|_|   \__,_|\__, |_| |_| |_|\___|_| |_|\__|  |____/ \___|_|    \_/ |_|\___\___|
-            |___/
-
- :: payment-service ::    (v0.0.1-SNAPSHOT)
- :: Spring Boot ::        (${spring-boot.version})
- :: Java ::               (${java.version})
- :: Port ::               ${server.port}
- :: Metrics ::            sent to Prometheus over OTLP
- :: Logs ::               ${logging.file.name}
- :: Database ::           ${spring.datasource.url}
-
+${AnsiColor.226} ____                                  _      ____                  _
+${AnsiColor.220}|  _ \ __ _ _   _ _ __ ___   ___ _ __ | |_   / ___|  ___ _ ____   _(_) ___ ___
+${AnsiColor.214}| |_) / _` | | | | '_ ` _ \ / _ \ '_ \| __|  \___ \ / _ \ '__\ \ / / |/ __/ _ \
+${AnsiColor.214}|  __/ (_| | |_| | | | | | |  __/ | | | |_    ___) |  __/ |   \ V /| | (_|  __/
+${AnsiColor.208}|_|   \__,_|\__, |_| |_| |_|\___|_| |_|\__|  |____/ \___|_|    \_/ |_|\___\___|
+${AnsiColor.203}            |___/
+${AnsiColor.DEFAULT}
+${AnsiColor.GREEN} :: payment-service ::${AnsiColor.DEFAULT}    (v0.0.1-SNAPSHOT)
+${AnsiColor.GREEN} :: Spring Boot ::${AnsiColor.DEFAULT}        (${spring-boot.version})
+${AnsiColor.GREEN} :: Java ::${AnsiColor.DEFAULT}               (${java.version})
+${AnsiColor.GREEN} :: Port ::${AnsiColor.DEFAULT}               ${server.port:8080}
+${AnsiColor.GREEN} :: Database ::${AnsiColor.DEFAULT}           ${spring.datasource.url}
+${AnsiColor.GREEN} :: Metrics ::${AnsiColor.DEFAULT}            sent to Prometheus over OTLP
+${AnsiColor.GREEN} :: Logs ::${AnsiColor.DEFAULT}               ${logging.file.name}
+${AnsiColor.GREEN} :: Profile ::${AnsiColor.DEFAULT}            ${spring.profiles.active:default}

@@ -1,15 +1,15 @@
 
-  ___          _              ____                  _
- / _ \ _ __ __| | ___ _ __   / ___|  ___ _ ____   _(_) ___ ___
-| | | | '__/ _` |/ _ \ '__|  \___ \ / _ \ '__\ \ / / |/ __/ _ \
-| |_| | | | (_| |  __/ |      ___) |  __/ |   \ V /| | (_|  __/
- \___/|_|  \__,_|\___|_|     |____/ \___|_|    \_/ |_|\___\___|
-
- :: order-service ::      (v0.0.1-SNAPSHOT)
- :: Spring Boot ::        (${spring-boot.version})
- :: Java ::               (${java.version})
- :: Port ::               ${server.port}
- :: Metrics ::            Prometheus fetches them from /actuator/prometheus
- :: Logs ::               ${logging.file.name}
- :: Database ::           ${spring.datasource.url}
-
+${AnsiColor.51}  ___          _              ____                  _
+${AnsiColor.45} / _ \ _ __ __| | ___ _ __   / ___|  ___ _ ____   _(_) ___ ___
+${AnsiColor.39}| | | | '__/ _` |/ _ \ '__|  \___ \ / _ \ '__\ \ / / |/ __/ _ \
+${AnsiColor.63}| |_| | | | (_| |  __/ |      ___) |  __/ |   \ V /| | (_|  __/
+${AnsiColor.99} \___/|_|  \__,_|\___|_|     |____/ \___|_|    \_/ |_|\___\___|
+${AnsiColor.DEFAULT}
+${AnsiColor.GREEN} :: order-service ::${AnsiColor.DEFAULT}      (v0.0.1-SNAPSHOT)
+${AnsiColor.GREEN} :: Spring Boot ::${AnsiColor.DEFAULT}        (${spring-boot.version})
+${AnsiColor.GREEN} :: Java ::${AnsiColor.DEFAULT}               (${java.version})
+${AnsiColor.GREEN} :: Port ::${AnsiColor.DEFAULT}               ${server.port:8080}
+${AnsiColor.GREEN} :: Database ::${AnsiColor.DEFAULT}           ${spring.datasource.url}
+${AnsiColor.GREEN} :: Metrics ::${AnsiColor.DEFAULT}            Prometheus fetches them from /actuator/prometheus
+${AnsiColor.GREEN} :: Logs ::${AnsiColor.DEFAULT}               ${logging.file.name}
+${AnsiColor.GREEN} :: Profile ::${AnsiColor.DEFAULT}            ${spring.profiles.active:default}

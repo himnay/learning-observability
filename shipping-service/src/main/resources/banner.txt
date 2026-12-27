@@ -1,16 +1,16 @@
 
- ____  _     _             _                ____                  _
-/ ___|| |__ (_)_ __  _ __ (_)_ __   __ _   / ___|  ___ _ ____   _(_) ___ ___
-\___ \| '_ \| | '_ \| '_ \| | '_ \ / _` |  \___ \ / _ \ '__\ \ / / |/ __/ _ \
- ___) | | | | | |_) | |_) | | | | | (_| |   ___) |  __/ |   \ V /| | (_|  __/
-|____/|_| |_|_| .__/| .__/|_|_| |_|\__, |  |____/ \___|_|    \_/ |_|\___\___|
-              |_|   |_|            |___/
-
- :: shipping-service ::   (v0.0.1-SNAPSHOT)
- :: Spring Boot ::        (${spring-boot.version})
- :: Java ::               (${java.version})
- :: Port ::               ${server.port}
- :: Metrics ::            sent to the Dynatrace Metrics API, enabled: ${management.dynatrace.metrics.export.enabled}
- :: Logs ::               ${logging.file.name}
- :: Database ::           ${spring.datasource.url}
-
+${AnsiColor.118} ____  _     _             _                ____                  _
+${AnsiColor.84}/ ___|| |__ (_)_ __  _ __ (_)_ __   __ _   / ___|  ___ _ ____   _(_) ___ ___
+${AnsiColor.48}\___ \| '_ \| | '_ \| '_ \| | '_ \ / _` |  \___ \ / _ \ '__\ \ / / |/ __/ _ \
+${AnsiColor.48} ___) | | | | | |_) | |_) | | | | | (_| |   ___) |  __/ |   \ V /| | (_|  __/
+${AnsiColor.43}|____/|_| |_|_| .__/| .__/|_|_| |_|\__, |  |____/ \___|_|    \_/ |_|\___\___|
+${AnsiColor.38}              |_|   |_|            |___/
+${AnsiColor.DEFAULT}
+${AnsiColor.GREEN} :: shipping-service ::${AnsiColor.DEFAULT}   (v0.0.1-SNAPSHOT)
+${AnsiColor.GREEN} :: Spring Boot ::${AnsiColor.DEFAULT}        (${spring-boot.version})
+${AnsiColor.GREEN} :: Java ::${AnsiColor.DEFAULT}               (${java.version})
+${AnsiColor.GREEN} :: Port ::${AnsiColor.DEFAULT}               ${server.port:8080}
+${AnsiColor.GREEN} :: Database ::${AnsiColor.DEFAULT}           ${spring.datasource.url}
+${AnsiColor.GREEN} :: Metrics ::${AnsiColor.DEFAULT}            sent to the Dynatrace Metrics API, enabled: ${management.dynatrace.metrics.export.enabled}
+${AnsiColor.GREEN} :: Logs ::${AnsiColor.DEFAULT}               ${logging.file.name}
+${AnsiColor.GREEN} :: Profile ::${AnsiColor.DEFAULT}            ${spring.profiles.active:default}
