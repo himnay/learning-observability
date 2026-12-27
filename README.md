@@ -40,8 +40,9 @@ You need Java 27 and Docker, and the repos `learning-bom` and `super-pom` instal
 
 Splunk starts only when you accept its [General Terms](https://www.splunk.com/en_us/legal/splunk-general-terms.html). If you do, copy `docker/.env.example` to `docker/.env` and remove the `#` before the two settings. Without this file, everything except Splunk works.
 
+The database is the PostgreSQL 19 installed on the machine itself: `localhost:5432`, database `postgres`, user and password `admin`. All my projects share it, each with its own schema. On a new machine, [install PostgreSQL](https://www.postgresql.org/download/) and create the user with `sudo -u postgres psql -c "create role admin superuser login password 'admin'"`.
+
 ```bash
-docker compose -f docker/docker-compose.postgres.yml up -d --wait   # PostgreSQL, shared by all projects
 docker compose -f docker/docker-compose.yml up -d    # Prometheus, Grafana and Splunk
 ./mvnw verify                                        # build and test all services (the tests start their own PostgreSQL)
 
