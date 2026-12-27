@@ -7,9 +7,9 @@ spring:
     password: ${POSTGRES_PASSWORD:admin}            # local demo only
     hikari:
       pool-name: shipping-pool                        # becomes the label pool
-      schema: shipping_service                        # every service has its own schema in the same database
+      schema: observability_shipping                        # every service has its own schema in the same database
   flyway:
-    default-schema: shipping_service                  # Flyway creates it at the first start
+    default-schema: observability_shipping                  # Flyway creates it at the first start
 
 server:
   port: 8087

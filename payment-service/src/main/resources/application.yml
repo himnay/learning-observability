@@ -7,9 +7,9 @@ spring:
     password: ${POSTGRES_PASSWORD:admin}            # local demo only
     hikari:
       pool-name: payment-pool                         # becomes the label pool
-      schema: payment_service                         # every service has its own schema in the same database
+      schema: observability_payment                         # every service has its own schema in the same database
   flyway:
-    default-schema: payment_service                   # Flyway creates it at the first start
+    default-schema: observability_payment                   # Flyway creates it at the first start
 
 server:
   port: 8086

@@ -31,7 +31,7 @@ The arrows show who starts the call, and that is the main difference between the
 
 In all services, the code counts with Micrometer. `PaymentController` doesn't know anything about OpenTelemetry, and `ShipmentController` nothing about Dynatrace: only the dependency and the configuration are different.
 
-Every service stores what it receives in one small table. All three use the same database, but each has its own schema, such as `order_service`. Flyway creates the schema and the table at the first start, for example with [V1__create_orders.sql](order-service/src/main/resources/db/migration/V1__create_orders.sql).
+Every service stores what it receives in one small table. All three use the same database, but each has its own schema, such as `observability_order`. Flyway creates the schema and the table at the first start, for example with [V1__create_orders.sql](order-service/src/main/resources/db/migration/V1__create_orders.sql).
 
 <a id="2-run-it"></a>
 ## 2. 🚀 <a name="h-02-run-it"><img src="images/icons/heading/README/02-run-it.svg" height="36" align="middle" alt="Run it"></a>
@@ -41,7 +41,8 @@ You need Java 27 and Docker, and the repos `learning-bom` and `super-pom` instal
 Splunk starts only when you accept its [General Terms](https://www.splunk.com/en_us/legal/splunk-general-terms.html). If you do, copy `docker/.env.example` to `docker/.env` and remove the `#` before the two settings. Without this file, everything except Splunk works.
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d    # PostgreSQL, Prometheus, Grafana and Splunk
+docker compose -f docker/docker-compose.postgres.yml up -d --wait   # PostgreSQL, shared by all projects
+docker compose -f docker/docker-compose.yml up -d    # Prometheus, Grafana and Splunk
 ./mvnw verify                                        # build and test all services (the tests start their own PostgreSQL)
 
 java -jar order-service/target/order-service-0.0.1-SNAPSHOT.jar        # first terminal
@@ -80,7 +81,7 @@ curl localhost:8085/orders      # the newest 20 from the database; also :8086/pa
 
 Or import [insomnia-collection.json](insomnia/insomnia-collection.json) into Insomnia. It has these requests, and queries that show the result in Prometheus.
 
-`docker compose -f docker/docker-compose.yml down -v` stops the containers, and deletes the collected numbers, the logs and the data in PostgreSQL.
+`docker compose -f docker/docker-compose.yml down -v` stops the containers, and deletes the collected numbers and the logs. PostgreSQL keeps running, because other projects use it too.
 
 <a id="3-order-service"></a>
 ## 3. 📥 <a name="h-03-how-does-prometheus-get-the-metrics-of-order-service"><img src="images/icons/heading/README/03-how-does-prometheus-get-the-metrics-of-order-service.svg" height="36" align="middle" alt="How does Prometheus get the metrics of order-service?"></a>
