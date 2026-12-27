@@ -52,6 +52,11 @@ java -jar shipping-service/target/shipping-service-0.0.1-SNAPSHOT.jar  # third t
 
 After about a minute, open the dashboard and choose a service at the top.
 
+<img src="images/tables/README/where-to-find-everything.webp" width="700" alt="Table: Where to find everything (Grafana, The dashboard in Grafana, Prometheus, Splunk, The dashboard in Splunk, PostgreSQL)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Where to find everything -->
 | What | URL | Login |
 |---|---|---|
 | Grafana | http://localhost:3002 | `admin` / `admin` |
@@ -59,7 +64,9 @@ After about a minute, open the dashboard and choose a service at the top.
 | Prometheus | http://localhost:9095 | none |
 | Splunk | http://localhost:8000 | `admin` / `observability` |
 | The dashboard in Splunk | http://localhost:8000/app/learning_observability | the same |
-| PostgreSQL | `jdbc:postgresql://localhost:5439/observability` | `observability` / `observability` |
+| PostgreSQL | `jdbc:postgresql://localhost:5432/postgres` | `admin` / `admin` |
+
+</details>
 
 To send a request yourself:
 
@@ -91,11 +98,18 @@ For the metrics, one dependency is enough: `spring-boot-starter-opentelemetry`. 
 
 Three settings make the result look like that of `order-service`:
 
+<img src="images/tables/README/what-happens-without-these-settings.webp" width="700" alt="Table: What happens without these settings? (base-time-unit: seconds, service.instance.id, management.metrics.tags.application)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: What happens without these settings? -->
 | Setting | Without it |
 |---|---|
 | `base-time-unit: seconds` | times are in milliseconds, and the metrics get other names |
 | `service.instance.id` | the label `instance` is missing, and two instances write into the same series |
 | `management.metrics.tags.application` | the label `application` is missing, and the dashboard doesn't find the service |
+
+</details>
 
 The second dependency, `spring-boot-starter-actuator`, has nothing to do with sending. It offers `/actuator/health` and `/actuator/info`, which almost every service needs, for example for the health checks of Kubernetes.
 
@@ -137,6 +151,11 @@ In all three ways, the service measures with Micrometer. The difference is how t
 
 <img src="images/micrometer-otlp-dynatrace.svg" width="1000" alt="Block diagram with three columns. Prometheus fetches the metrics of order-service (pull). payment-service sends its metrics to Prometheus by OTLP (push). shipping-service sends its metrics to the Metrics API of Dynatrace (push). Your code is the same in all three.">
 
+<img src="images/tables/README/micrometer-vs-otlp-vs-dynatrace-registry.webp" width="671" alt="Table: Micrometer vs OTLP vs Dynatrace registry (Service here, Who starts the call?, You add to the pom.xml, What is Actuator for?, Library with the registry class (1.17.2, as of 2026), Registry class, Package, …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Micrometer vs OTLP vs Dynatrace registry -->
 | | Micrometer | OTLP | Dynatrace registry |
 |---|---|---|---|
 | **Service here** | `order-service` | `payment-service` | `shipping-service` |
@@ -159,6 +178,8 @@ In all three ways, the service measures with Micrometer. The difference is how t
 | **Metric names** | the usual ones, which most ready-made dashboards expect | [a few differ](#7-metric-names) | the names from the code, such as `orders.accepted` |
 | **Jobs that run only for a short time** | can end before Prometheus fetches anything | send their last numbers when they stop normally | send their last numbers when they stop normally |
 | **Change to another monitoring system** | it must understand the Prometheus format | change the URL, and if needed the login and `aggregation-temporality`, if the system accepts OTLP | change the library and the settings: only Dynatrace understands this format |
+
+</details>
 
 **Which classes do the work?** All three registry classes extend `MeterRegistry`. The controllers ask only for `MeterRegistry`, and Spring Boot passes in the right one, so the code is always the same.
 
@@ -186,12 +207,19 @@ More in the Dynatrace documentation: [OTLP registry](https://docs.dynatrace.com/
 
 The HTTP metrics have the same names on both ways. A few others don't, because Micrometer adds the unit to the name for Prometheus, and the OTLP way leaves out units such as "threads":
 
+<img src="images/tables/README/metric-names-that-differ.webp" width="700" alt="Table: Metric names that differ (jvm_threads_live_threads, jvm_classes_loaded_classes, process_files_open_files, http_server_requests_seconds_max)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Metric names that differ -->
 | Micrometer | OpenTelemetry |
 |---|---|
 | `jvm_threads_live_threads` | `jvm_threads_live` |
 | `jvm_classes_loaded_classes` | `jvm_classes_loaded` |
 | `process_files_open_files` | `process_files_open` |
 | `http_server_requests_seconds_max` | `http_server_requests_max_seconds` |
+
+</details>
 
 The dashboard accepts both, for example with `{__name__=~"jvm_threads_live(_threads)?"}`.
 
@@ -206,12 +234,19 @@ The panel for orders and payments shows only what the selected service counts. T
 
 **The section "Database connections (Hikari)"** shows the connection pool. Spring Boot measures it by itself as soon as a service has a datasource:
 
+<img src="images/tables/README/database-connections-hikari-what-to-look-for.webp" width="700" alt="Table: Database connections (Hikari): what to look for (Connections now and over time, Threads waiting, Timeouts, Average wait and average use)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Database connections (Hikari): what to look for -->
 | Panel | What to look for |
 |---|---|
 | Connections now and over time | `active` close to `max`: the pool is nearly used up |
 | Threads waiting | should be 0; if not, the pool is too small or connections are held too long |
 | Timeouts | should be 0; each one is a failed request |
 | Average wait and average use | a long use often means a slow query or too much work inside a transaction |
+
+</details>
 
 `active` is usually 0 here, because a query takes only a few milliseconds and Prometheus looks only every 15 seconds.
 
@@ -237,6 +272,11 @@ Start the services in the folder of this repo, as above, or set `LOG_DIR` to the
 
 **To see the logs,** open http://localhost:8000, choose "Search & Reporting" and search:
 
+<img src="images/tables/README/searches-to-try-in-splunk.webp" width="700" alt="Table: Searches to try in Splunk (index=services, index=services service=payment-service level=WARN, index=services orderId=* followed by | table _time orderId quantity, index=services followed by | timechart count …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Searches to try in Splunk -->
 | Search | Result |
 |---|---|
 | `index=services` | everything, newest first; new events appear after a few seconds |
@@ -244,18 +284,27 @@ Start the services in the folder of this repo, as above, or set `LOG_DIR` to the
 | `index=services orderId=*` followed by `\| table _time orderId quantity` | accepted orders as a table |
 | `index=services` followed by `\| timechart count by service` | log events over time, one line for each service |
 
+</details>
+
 Because the logs are JSON, Splunk knows fields such as `service`, `level` and `orderId` without any further setup. A stack trace stays in one event.
 
 **The dashboard** at http://localhost:8000/app/learning_observability shows the same logs as numbers and charts: orders, payments and shipments, warnings and errors, starts and stops. Choose the time and the service at the top. A click on a warning opens the events behind it.
 
 **The monitors** look at the logs every minute. Splunk calls them alerts:
 
+<img src="images/tables/README/when-do-the-monitors-fire.webp" width="700" alt="Table: When do the monitors fire? (Errors in a service, Service stopped, Many payments declined, Many orders rejected)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: When do the monitors fire? -->
 | Monitor | Fires when, in the last 5 minutes |
 |---|---|
 | Errors in a service | a service logged at least one `ERROR`; this includes a failed start |
 | Service stopped | a service shut down and hasn't started again |
 | Many payments declined | more than 30 % of at least 20 payments were declined |
 | Many orders rejected | more than 25 % of at least 20 orders were invalid |
+
+</details>
 
 With `traffic.sh`, about 17 % of the payments and 10 % of the orders fail, so nothing fires. To see a monitor fire, stop a service with Ctrl+C and wait a minute.
 
@@ -267,11 +316,18 @@ Dashboard and monitors are files in [docker/splunk/learning_observability](docke
 
 **In production** it works the same way, only the reader is a separate program, a collector:
 
+<img src="images/tables/README/how-do-the-logs-reach-splunk-in-production.webp" width="700" alt="Table: How do the logs reach Splunk in production? (a server, Kubernetes, OpenShift, Cloud Foundry)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: How do the logs reach Splunk in production? -->
 | Where the service runs | It writes to | Who sends the logs to Splunk |
 |---|---|---|
 | a server | a log file | the Splunk Universal Forwarder on the same server, with a `monitor` setting like the one here |
 | Kubernetes, OpenShift | the console | a collector on every node, such as Splunk's OpenTelemetry Collector |
 | Cloud Foundry | the console | the platform, for example through a syslog drain |
+
+</details>
 
 Splunk Enterprise runs with a trial license for 60 days. After that, `down -v` and `up -d` give you a fresh one.
 
