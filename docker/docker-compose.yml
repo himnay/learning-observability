@@ -1,18 +1,18 @@
 name: learning-observability
 
 services:
-  # jdbc:postgresql://localhost:5439/observability (observability / observability)
+  # jdbc:postgresql://localhost:5432/postgres (admin / admin)
   postgres:
     image: postgres:18
     container_name: learning-observability-postgres
     ports:
-      - "127.0.0.1:5439:5432"
+      - "127.0.0.1:5432:5432"
     environment:
-      POSTGRES_DB: observability
-      POSTGRES_USER: observability
-      POSTGRES_PASSWORD: observability    # local demo only
+      POSTGRES_DB: postgres
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin    # local demo only
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U observability"]
+      test: ["CMD-SHELL", "pg_isready -U admin -d postgres"]
       interval: 5s
       retries: 10
 
