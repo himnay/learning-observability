@@ -82,7 +82,7 @@ curl localhost:8085/orders      # the newest 20 from the database; also :8086/pa
 
 Or import [insomnia-collection.json](insomnia/insomnia-collection.json) into Insomnia. It has these requests, and queries that show the result in Prometheus.
 
-`docker compose -f docker/docker-compose.yml down -v` stops the containers, and deletes the collected numbers and the logs. PostgreSQL keeps running, because other projects use it too.
+The containers start again by themselves together with Docker. To keep them stopped, run `docker compose -f docker/docker-compose.yml stop`. `docker compose -f docker/docker-compose.yml down -v` stops the containers, and deletes the collected numbers and the logs. PostgreSQL keeps running, because other projects use it too.
 
 <a id="3-order-service"></a>
 ## 3. 📥 <a name="h-03-how-does-prometheus-get-the-metrics-of-order-service"><img src="images/icons/heading/README/03-how-does-prometheus-get-the-metrics-of-order-service.svg" height="36" align="middle" alt="How does Prometheus get the metrics of order-service?"></a>

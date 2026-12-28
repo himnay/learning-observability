@@ -1,3 +1,4 @@
+# The containers start again together with Docker. `docker compose stop` keeps them stopped.
 name: learning-observability
 
 services:
@@ -5,6 +6,7 @@ services:
   prometheus:
     image: prom/prometheus:v3.15.0
     container_name: learning-observability-prometheus
+    restart: unless-stopped
     ports:
       - "127.0.0.1:9095:9090"
     extra_hosts:
@@ -20,6 +22,7 @@ services:
   grafana:
     image: grafana/grafana:13.2.3
     container_name: learning-observability-grafana
+    restart: unless-stopped
     depends_on:
       - prometheus
     ports:
@@ -36,6 +39,8 @@ services:
   splunk:
     image: splunk/splunk:10.9.0
     container_name: learning-observability-splunk
+    # Only with accepted terms: without them Splunk stops at once, and would be started again without end.
+    restart: ${SPLUNK_START_ARGS:+unless-stopped}
     platform: linux/amd64                  # there is no image for ARM
     ports:
       - "127.0.0.1:8000:8000"              # the web interface
